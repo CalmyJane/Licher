@@ -84,6 +84,7 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 - [Performance.hpp](patch/Performance.hpp) handles gates, buttons, pickup, timing and modulation. A 4 ms attack completes even on a short trigger. The filter sums energy, pitch, movement and envelope. CV outputs are limited to 50% and 80% of full scale (roughly +5 V and +8 V, unmeasured).
 - [Effects.hpp](patch/Effects.hpp) handles mono input, stereo delay, reverb, fades and output limiting. It allocates delay lines at startup.
 - [LicherPatch.hpp](patch/LicherPatch.hpp) maps the OWL parameters and reads the discrete gate and switch inputs. Stock [Lich3 firmware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/Lich.cpp) combines each switch and gate. The patch reads the GPIO input registers separately on the Lich M4 and M7 only. On unknown hardware it falls back to the combined controls with Shift and clock disabled.
+- For external pitch the patch reads the factory input calibration. A zero multiplier would make the pitch constant. In that case it substitutes the [OpenWare nominal input values](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Inc/hardware.h) in RAM, leaving device settings untouched.
 
 The OWL2 patch binary ran on a Lich reporting Cortex-M7 and stock v22.5.0 at 48 kHz, with 32 frames per block. The board reported 6% CPU and 418,664 bytes of heap in an initial spot check. The older Cortex-M4 board has yet to be tested.
 

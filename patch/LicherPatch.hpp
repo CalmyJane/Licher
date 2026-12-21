@@ -35,6 +35,13 @@ class LicherPatch : public Patch {
 
 public:
   LicherPatch() {
+    // Some Lich v22.5.0 units report IO=IS=0. Without a scalar all notes
+    // convert to 0 V. Use OpenWare Lich[3]/.../hardware.h nominal values
+    // locally and leave any nonzero device calibration untouched.
+    if (pitchInput.multiplier == 0) {
+      pitchInput.offset = -0.0022f;
+      pitchInput.multiplier = -10.75f;
+    }
     registerParameter(PARAMETER_A, "Energy");
     registerParameter(PARAMETER_B, "Space");
     registerParameter(PARAMETER_C, "Character");
