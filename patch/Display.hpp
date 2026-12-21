@@ -19,9 +19,9 @@ struct Digit {
             bit(bits, 6, 9), bit(bits, 4, 9)};
   }
   void show(uintptr_t gpio) const {
-    // The host removes the dot (PB2 high) while the encoder previews a
-    // stored patch. Leave the entire display to it during selection.
-    if (!gpio || (*reinterpret_cast<volatile const uint32_t*>(gpio + 0x414) & 4u)) return;
+    // Keep the sound visible during OpenWare's four-second slot preview.
+    // PB2 (the host's decimal point) is outside the segment masks.
+    if (!gpio) return;
     auto write = [gpio](unsigned port, uint32_t mask) {
       *reinterpret_cast<volatile uint32_t*>(gpio + port * 0x400 + 0x18) = mask;
     };

@@ -12,6 +12,7 @@ struct Inputs {
   float a, b, c, d;
   bool gate, shift, drop, clock;
   float pitchVolts = 0;
+  int encoderStep = 0;
 };
 
 struct Sound {
@@ -95,6 +96,8 @@ class Performance {
   Envelope envelope;
 
   void controls(const Inputs& in, float dt) {
+    // Only the two-button chord should cancel the virtual hand edit.
+    bank.turn(in.encoderStep);
     const Preset previous = mode();
     bank.update(in.shift, in.drop, dt);
     if (first) {

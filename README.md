@@ -26,16 +26,17 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 
 | Control | What it does |
 | --- | --- |
+| Top PATCH encoder | Turn right for the next sound or left for the previous one. The bank starts on 1 (Dub) and wraps between 9 and 0 in either direction. Turn only, no click needed |
 | A · Energy | Opens the filter, raises sustain and extends the envelope release |
 | B · Amount | Brings in the preset's main effect. In Dub it controls stereo delay, feedback and reverb |
 | C · Character | Sets the preset's tone or texture |
 | D · Movement | Controls movement and a detail of the selected effect |
 | Button 1 · Shift | Hold to use C and D as virtual theremin hands |
 | Button 2 · Drop | Toggles Drop. LED 2 stays on while dropped, even across presets |
-| Hold 1, tap 2 | Advances the digit. The patch starts at 1 (Dub), wraps from 9 to 0 (Clean), then returns to 1 |
+| Hold 1, tap 2 | Also advances to the next sound |
 | Hold both | Scrolls after a short pause. Release either button on the digit you want |
 
-These are ten sounds inside one patch. The rotary encoder still browses stored OWL patches. Leave it alone while playing the bank. The host temporarily takes over the display during patch previews. Clean sends IN L to both outputs at unity gain, which can be louder than Dub. Turn down monitoring before comparing levels.
+All ten sounds live inside one OWL patch. **Turn PATCH without pressing it.** The digit shows the Licher sound. OpenWare still previews its own slots in the background, so the dot can disappear briefly. Pressing the encoder can interrupt Licher and load another OWL patch. Clean sends IN L to both outputs at unity gain, which can be louder than Dub. Turn down monitoring before comparing levels.
 
 ## Preset and CV map
 
@@ -108,13 +109,16 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 
 - [Performance.hpp](patch/Performance.hpp) handles gates, buttons, pickup, timing and modulation. A 4 ms attack completes even on a short trigger. The filter sums energy, pitch, movement and envelope. CV outputs are limited to 50% and 80% of full scale (roughly +5 V and +8 V, unmeasured).
 - [Effects.hpp](patch/Effects.hpp) handles mono input, stereo delay, reverb, fades and output limiting. [Voices.hpp](patch/Voices.hpp) runs one effect at a time. Slice borrows the ping-pong buffer. Changing sounds briefly fades through the dry input and clears the previous effect history.
-- [Bank.hpp](patch/Bank.hpp) controls selection and Drop. [Display.hpp](patch/Display.hpp) refreshes just the seven segment outputs when OpenWare shows its active-patch dot. OpenWare also refreshes this display, so faint extra segments may be visible.
+- [Bank.hpp](patch/Bank.hpp) controls selection and Drop. [Encoder.hpp](patch/Encoder.hpp) samples PA0 and PA1 together once per block. It counts four net transitions per step, following the [Lich3 timer inputs](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/stm32h7xx_hal_msp.c) and the [STM32 encoder sequence](https://docs.dirba.io/rm0433-stm32h742-743-753-750/38-advanced-control-timers-tim1-tim8/#38322-encoder-interface-mode). OpenWare can rewrite the slot counter without changing the preset. A skipped phase discards that cycle, so very fast turns may miss a step.
+- [Display.hpp](patch/Display.hpp) refreshes the seven digit segments even during a slot preview. OpenWare controls the decimal point and also refreshes the digit, so faint extra segments may be visible.
 - [LicherPatch.hpp](patch/LicherPatch.hpp) maps the OWL parameters and reads the discrete gate and switch inputs. Stock [Lich3 firmware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/Lich.cpp) combines each switch and gate. The patch reads the GPIO input registers separately on the Lich M4 and M7 only. On unknown hardware it falls back to the combined controls with Shift and clock disabled.
 - For external pitch the patch reads the factory input calibration. A zero multiplier would make the pitch constant. In that case it substitutes the [OpenWare nominal input values](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Inc/hardware.h) in RAM, leaving device settings untouched.
 
 ### Device test
 
-The 7,920-byte compact bank passed both checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher bank 1`, 10% CPU and 429,440 bytes of allocated audio buffers. The older Cortex-M4 board has yet to be tested.
+The earlier 7,920-byte button-controlled bank passed both checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher bank 1`, 10% CPU and 429,440 bytes of allocated audio buffers. The older Cortex-M4 board has yet to be tested.
+
+To check the encoder build, keep monitoring low. Start at 1, turn two clicks clockwise to 3, then three back through 2, 1 and 0. Another click left should give 9. Wait five seconds and check that 9 stays selected. Verify that Drop and any virtual hand settings survive a preset change.
 
 On this unit, repeated upload errors also affected the earlier working Dub image. A temporary patch wrote and read 8,192 words in each of two host-provided memory regions. Two runs found 29 and 17 mismatches in external RAM and none in the on-chip region. The compact bank uses the on-chip region for delay buffers. The [stock loader](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/FirmwareLoader.hpp) still uses external RAM during transfer. Loading succeeded just after rack power and USB had both been disconnected. The cause of the errors is unresolved. Keep saved slots unchanged while investigating recurring errors.
 

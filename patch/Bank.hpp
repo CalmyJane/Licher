@@ -34,13 +34,16 @@ class Bank {
   Switch first, second;
   bool chord = false;
   float repeat = 0;
-  void advance() {
-    selected = static_cast<Preset>((static_cast<unsigned>(selected) + 1) % presetCount);
-  }
 public:
   Preset selected = Preset::Dub;
   bool dropped = false;
   bool shifted() const { return first.down; }
+
+  void turn(int step) {
+    if (!step) return;
+    const unsigned next = static_cast<unsigned>(selected) + (step > 0 ? 1 : presetCount - 1);
+    selected = static_cast<Preset>(next % presetCount);
+  }
 
   // Sample Shift at the instant of the second press. Releasing in either
   // order must never turn a selection into an accidental Drop.
@@ -49,7 +52,7 @@ public:
     if (second.changed(two, dt) && second.down) {
       chord = first.down;
       if (chord) {
-        advance();
+        turn(1);
         repeat = 0.62f;
       } else {
         dropped = !dropped;
@@ -57,7 +60,7 @@ public:
     }
     if (!first.down || !second.down) chord = false;
     if (chord && (repeat -= dt) <= 0) {
-      advance();
+      turn(1);
       repeat += 0.42f;
     }
   }

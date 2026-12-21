@@ -6,6 +6,7 @@
 #include "message.h"
 #include "Effects.hpp"
 #include "Display.hpp"
+#include "Encoder.hpp"
 
 class LicherPatch : public Patch {
   // OpenWare Lich.cpp reports SW1 OR Gate 1 as BUTTON_A and SW2 OR
@@ -31,6 +32,7 @@ class LicherPatch : public Patch {
   }
 
   licher::Performance performance;
+  licher::Encoder encoder;
   licher::Effects effects{getSampleRate()};
   VoltsPerOctave pitchInput{true};
   licher::Preset reported = licher::Preset::Count;
@@ -71,6 +73,7 @@ public:
     float sum = 0;
     for (int i = 0; i < frames; ++i) sum += right[i];
     in.pitchVolts = pitchInput.sampleToVolts(sum / frames);
+    in.encoderStep = encoder.read(gpio);
     const auto sound = performance.update(in, frames / getSampleRate());
     setParameterValue(PARAMETER_F, sound.filter);
     setParameterValue(PARAMETER_G, sound.envelope);
@@ -81,7 +84,7 @@ public:
     }
     if (reported != sound.preset) {
       reported = sound.preset;
-      debugMessage(gpio == h7 ? "Licher bank M7" : gpio == f4 ? "Licher bank M4" :
+      debugMessage(gpio == h7 ? "Licher PATCH M7" : gpio == f4 ? "Licher PATCH M4" :
                    "Licher shared buttons", static_cast<int>(reported));
     }
     effects.render(left, right, frames, sound);

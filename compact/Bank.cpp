@@ -4,6 +4,7 @@
 #include "OpenWareMidiControl.h"
 #include "ServiceCall.h"
 #include "Display.hpp"
+#include "Encoder.hpp"
 #include "Effects.hpp"
 #include <cstddef>
 
@@ -63,6 +64,7 @@ int main() {
   const auto capacity = available;
   licher::Effects fx(48000);
   licher::Performance panel;
+  licher::Encoder encoder;
   pv->heap_bytes_used = capacity - available;
   pv->registerPatch("Licher", 2, 2);
   pv->registerPatchParameter(PARAMETER_A, "Energy");
@@ -78,7 +80,7 @@ int main() {
   const float slope = is ? is / 65535.f : -10.75f;
   const int frames = pv->audio_blocksize;
   float l[128], r[128];
-  static char status[] = "Licher bank 1";
+  static char status[] = "Licher PATCH 1";
   auto previous = licher::Preset::Count;
   for (;;) {
     pv->programReady();
@@ -89,7 +91,8 @@ int main() {
     }
     auto parameter = [pv](int i) { return licher::unit(pv->parameters[i] / 4096.f); };
     const licher::Inputs in{parameter(0), parameter(1), parameter(2), parameter(3),
-      pin(1, 9), pin(2, 12), pin(0, 15), pin(3, 2), (sum / frames - offset) * slope};
+      pin(1, 9), pin(2, 12), pin(0, 15), pin(3, 2), (sum / frames - offset) * slope,
+      encoder.read(gpio)};
     const auto s = panel.update(in, frames / 48000.f);
     pv->setPatchParameter(PARAMETER_F, int16_t(s.filter * 4096));
     pv->setPatchParameter(PARAMETER_G, int16_t(s.envelope * 4096));

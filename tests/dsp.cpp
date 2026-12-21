@@ -1,5 +1,6 @@
 #include "Effects.hpp"
 #include "Display.hpp"
+#include "Encoder.hpp"
 #include <cassert>
 #include <cstdio>
 #include <vector>
@@ -84,6 +85,12 @@ void hands() {
   r.in.c = r.in.d = 0.1f;
   auto normal = r.tick();
   assert(normal.character == 0.1f && normal.echo == caught.echo);
+  r.in.encoderStep = 1;
+  assert(r.tick().preset == Preset::Sub);
+  r.in.encoderStep = -1;
+  assert(r.tick().preset == Preset::Dub);
+  r.in.encoderStep = 0;
+  assert(r.tick(200).echo == caught.echo && r.tick().pitch > 0.89f);
   assert(std::abs(pitchOffset(0.01f)) < 0.001f);
   Rig wired;
   wired.in.pitchVolts = -2.5f;
@@ -125,15 +132,54 @@ void modesAndClock() {
   assert(r.tick(2000).preset == Preset::Reese && !r.tick().dropped);
 }
 
+void encoder() {
+  // Simulate PA0/PA1 starting at each possible power-up position.
+  constexpr unsigned phases[] = {0, 1, 3, 2};
+  for (int start = 0; start < 4; ++start) {
+    Encoder wheel;
+    assert(wheel.read(0) == 0);
+    uint32_t port[5]{};
+    Rig r;
+    r.in.gate = true;
+    r.tap(false);
+    auto sample = [&](int pos) {
+      port[4] = phases[(start + pos + 4) % 4] | 0x8000;
+      r.in.encoderStep = wheel.read(reinterpret_cast<uintptr_t>(port));
+      const auto s = r.tick();
+      assert(s.dropped && s.envelope > 0);
+      return static_cast<int>(s.preset);
+    };
+    for (int pos : {0, 0, 1, 0, 1, 2, 1, 0, 2, 3, 0, 1, 3, 0})
+      assert(sample(pos) == 1); // bounce, reversal, skipped phases
+    int current = 1;
+    for (int dir : {1, -1}) {
+      for (int n = 0; n < 10; ++n) {
+        for (int pos : {1, 1, 2, 1, 2, 3, 3}) assert(sample(pos * dir) == current);
+        current = (current + dir + 10) % 10;
+        assert(sample(0) == current);
+        assert(sample(0) == current);
+      }
+    }
+    assert(sample(-1) == 1 && sample(-2) == 1 && sample(-3) == 1 && sample(0) == 0);
+    for (int n = 0; n < 7000; ++n) assert(sample(0) == 0); // host preview timeout
+    r.tap(true);
+    assert(sample(0) == 1);
+  }
+}
+
 void display() {
-  // Simulate port registers with the dot enabled and check every write.
+  // Simulate the host's running and preview states and check every write.
   constexpr unsigned stride = 0x400 / sizeof(uint32_t);
   uint32_t ports[7 * stride]{};
   constexpr unsigned port[] = {2, 2, 2, 0, 6, 1, 5};
   constexpr unsigned pin[] = {6, 8, 9, 8, 9, 8, 9};
-  for (unsigned n = 0; n < presetCount; ++n) {
-    auto p = static_cast<Preset>(n);
+  for (unsigned n = 0; n < 2 * presetCount; ++n) {
+    auto p = static_cast<Preset>(n % presetCount);
+    const unsigned dot = n < presetCount ? 0u : 4u;
+    ports[stride + 5] = dot;
     Digit::encode(p).show(reinterpret_cast<uintptr_t>(ports));
+    assert(ports[stride + 5] == dot);
+    ports[stride + 5] = 0;
     for (unsigned i = 0; i < 7; ++i) {
       auto& reg = ports[port[i] * stride + 6];
       unsigned shift = (segments(p) & (1u << i)) ? 16 : 0;
@@ -142,10 +188,7 @@ void display() {
     }
     for (auto v : ports) assert(!v);
   }
-  ports[stride + 5] = 4; // stock preview has the dot off
-  Digit::encode(Preset::Dub).show(reinterpret_cast<uintptr_t>(ports));
-  ports[stride + 5] = 0;
-  for (auto v : ports) assert(!v);
+  Digit::encode(Preset::Dub).show(0);
 }
 
 void clean() {
@@ -372,6 +415,7 @@ int main() {
   envelopeAndDrop();
   hands();
   modesAndClock();
+  encoder();
   display();
   clean();
   audio();
@@ -383,5 +427,5 @@ int main() {
   stress(44100);
   stress(48000);
   stress(96000);
-  std::puts("Passed controls, CV, clock, stereo impulse, tail reset and stress tests.");
+  std::puts("Passed encoder, display, controls, CV, clock, stereo impulse, tail reset and stress tests.");
 }
