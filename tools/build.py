@@ -81,8 +81,12 @@ def patch():
     sdk = checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp")
     # This SDK writes PatchProgram.d but arm.mk still includes dependency
     # files via the old SOLO_OBJS name. Track edits to all patch headers.
-    make(sdk, "PATCHNAME=Licher", "PATCHSOURCE=../../patch", "LIBS=owl-dsp",
-         "SOLO_OBJS=$(PATCH_OBJS)", "owl2")
+    # Keep the RAM image small. Set the SDK's default CPPFLAGS through
+    # the environment so its architecture flags and include paths append.
+    subprocess.run(["make", "-j8", "PATCHNAME=Licher", "PATCHSOURCE=../../patch",
+                    "LIBS=owl-dsp", "OWLMATH=no", "SOLO_OBJS=$(PATCH_OBJS)",
+                    "LIBDIR=Libraries/lib/owl2-small", "owl2"], cwd=sdk, check=True,
+                   env={**os.environ, "CPPFLAGS": "-Os -ffast-math -DNDEBUG"})
     data = (sdk / "Build/owl2/patch.bin").read_bytes()
     validate_patch(data)
     PATCH.parent.mkdir(parents=True, exist_ok=True)

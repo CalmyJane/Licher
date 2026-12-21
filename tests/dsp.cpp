@@ -31,6 +31,10 @@ struct Rig {
     in.shift = false;
     tick(12);
   }
+  void choose(Preset mode) {
+    for (unsigned i = 0; i < presetCount && panel.mode() != mode; ++i) tap(true);
+    assert(panel.mode() == mode);
+  }
 };
 
 void envelopeAndDrop() {
@@ -200,6 +204,150 @@ void audio() {
   assert(width > 0.01f); // stereo reverb alone
 }
 
+// Feed the same two-second monophonic phrase through the actual signal
+// chain at each setting. Include a steady fundamental and changing harmonics.
+std::vector<float> phrase(Preset p, Inputs input) {
+  Rig r;
+  r.in = input;
+  r.choose(p);
+  Effects fx(sr);
+  std::vector<float> result;
+  float phase = 0;
+  for (int n = 0; n < 3000; ++n) {
+    r.in.gate = n % 375 < 205;
+    r.in.clock = n % 750 == 0;
+    auto sound = r.tick();
+    float l[block], right[block];
+    for (int i = 0; i < block; ++i) {
+      phase += (n / 375 % 3 == 2 ? 110.0f : 82.4f) / sr;
+      if (phase >= 1) phase -= 1;
+      const float x = 6.2831853f * phase;
+      l[i] = sound.envelope * (0.25f * std::sin(x) + 0.11f * std::sin(3 * x)
+                              + 0.05f * std::sin(11 * x));
+      right[i] = 0.75f;
+    }
+    fx.render(l, right, block, sound);
+    for (int i = 0; i < block; ++i) {
+      assert(std::abs(l[i]) <= 0.47f && std::abs(right[i]) <= 0.47f);
+      result.push_back(l[i]);
+      result.push_back(right[i]);
+    }
+  }
+  return result;
+}
+
+float rms(const std::vector<float>& a, const std::vector<float>& b = {}) {
+  double sum = 0;
+  for (size_t i = 0; i < a.size(); ++i) {
+    double x = a[i] - (b.empty() ? 0 : b[i]);
+    sum += x * x;
+  }
+  return float(std::sqrt(sum / a.size()));
+}
+
+void presetSweep() {
+  std::vector<std::vector<float>> previous;
+  for (unsigned i = 0; i < presetCount; ++i) {
+    const auto p = static_cast<Preset>(i);
+    Inputs in{0.6f, 0.8f, 0.55f, 0.6f, false, false, false, false};
+    auto base = phrase(p, in);
+    const float energy = rms(base);
+    std::printf("Preset %u  RMS %.4f  peak %.4f\n", i, energy,
+      *std::max_element(base.begin(), base.end()));
+    assert(energy > 0.015f && energy < 0.22f);
+    for (const auto& other : previous) assert(rms(base, other) > 0.005f);
+    previous.push_back(base);
+    // In Clean B-D and pitch act strictly on the outgoing filter CV.
+    for (auto member : {&Inputs::a, &Inputs::b, &Inputs::c, &Inputs::d, &Inputs::pitchVolts}) {
+      auto changed = in;
+      changed.*member = member == &Inputs::pitchVolts ? 4.5f : 0;
+      float diff = rms(base, phrase(p, changed));
+      if (p == Preset::Clean && member != &Inputs::a) assert(diff == 0);
+      else assert(diff > 0.0001f);
+    }
+  }
+}
+
+void octaveDivider() {
+  Rig r;
+  r.choose(Preset::Sub);
+  Line scratch(48001);
+  Voices v(sr, scratch);
+  Sound s = r.tick(250);
+  int crossings = 0;
+  float last = 0;
+  for (int i = 0; i < 96000; ++i) {
+    const float sample = 0.24f * std::sin(6.2831853f * (i % 480) / 480.0f);
+    const float bass = v.process(sample, s, 0.5f).l - (1 - 0.19f * s.amount) * sample;
+    if (i >= 48000 && bass > 0 && last <= 0) ++crossings;
+    last = bass;
+  }
+  assert(crossings == 50); // 100 Hz in, 50 Hz sub
+}
+
+void sliceAttack() {
+  Rig r;
+  r.choose(Preset::Slice);
+  r.in.gate = true;
+  Sound s = r.tick();
+  assert(s.sliceStart && !r.tick().sliceStart);
+  r.in.clock = true;
+  assert(r.tick().sliceStart);
+  r.in.gate = false;
+  r.tick(100);
+  r.in.gate = true;
+  assert(!r.tick().sliceStart); // external clock owns capture
+  Line scratch(48001);
+  Voices v(sr, scratch);
+  s.beat = 0.5f;
+  s.character = 0.6f; // eight slices per beat
+  s.detail = s.amount = 1;
+  v.begin(s);
+  for (int i = 0; i <= 6000; ++i) {
+    const auto out = v.process(i == 600 ? 0.18f : 0.0f, s, 0);
+    if (i == 3600) assert(out.r > 0.18f && out.l < out.r);
+  }
+}
+
+void cvWhileSelecting() {
+  Rig r;
+  r.tick(180);
+  r.in.shift = true;
+  r.tick(15);
+  r.in.d = r.in.c = 1;
+  r.tick(30);
+  r.in.drop = true;
+  auto sound = r.tick(300);
+  assert(sound.preset == Preset::Sub && sound.character == 1 && sound.detail == 1);
+  assert(std::abs(sound.pitch - 0.5f) < 0.001f);
+  r.in.shift = r.in.drop = false;
+  r.in.c = r.in.d = 0.7f;
+  sound = r.tick(200);
+  assert(sound.character == 0.7f && sound.detail == 0.7f);
+}
+
+void switching() {
+  Rig r;
+  Effects fx(sr);
+  float l[block], right[block];
+  for (unsigned n = 0; n < presetCount + 1; ++n) {
+    auto p = static_cast<Preset>((n + 1) % presetCount);
+    r.choose(p);
+    for (int j = 0; j < 2200; ++j) {
+      for (int i = 0; i < block; ++i) {
+        l[i] = j < 1200 ? 0.24f * std::sin(0.13f * (block * j + i)) : 0;
+        right[i] = 0.6f;
+      }
+      if (j == 1200 || j == 1500) r.tap(false);
+      fx.render(l, right, block, r.tick());
+      for (int i = 0; i < block; ++i) {
+        assert(std::isfinite(l[i]) && std::isfinite(right[i]));
+        if (j >= 1500) assert(std::abs(l[i]) + std::abs(right[i]) < 0.00001f);
+      }
+    }
+  }
+}
+
 void stress(float rate) {
   Performance p;
   Effects fx(rate);
@@ -227,6 +375,11 @@ int main() {
   display();
   clean();
   audio();
+  presetSweep();
+  octaveDivider();
+  sliceAttack();
+  cvWhileSelecting();
+  switching();
   stress(44100);
   stress(48000);
   stress(96000);

@@ -50,13 +50,27 @@ def interact(midi_in, midi_out, channel, load_ram):
     print("Firmware:", version)
     if not version.startswith("Lich "):
         raise ValueError("Unexpected device. Stopping.")
-    print("Program status:", read(0x24))  # Bootloader cannot answer this.
+    try:
+        print("Program status:", read(0x24))  # Bootloader cannot answer this.
+    except ValueError as error:
+        # A failed transfer leaves this error latched until the next
+        # upload begins. Only an explicit RAM load can recover from it.
+        if not load_ram or str(error) not in (
+                "Error 0x60 Invalid SysEx checksum", "Error 0x60 Invalid checksum"):
+            raise
+        print("Starting a fresh RAM transfer after", error)
     if load_ram:
-        for message in ram_messages(PATCH.read_bytes()):
+        messages = list(ram_messages(PATCH.read_bytes()))
+        for message in messages[:-1]:
             midi_out.send_message(list(message))
-            time.sleep(0.01)
+            time.sleep(0.008)
+        # OpenWare checks the SysEx transfer first, then checks the copy
+        # into program memory after RUN. Stop on either error.
+        read(0x24)
+        print("RAM transfer accepted")
+        midi_out.send_message(list(messages[-1]))
         time.sleep(0.25)
-        print("After RAM transfer:", read(0x24))
+        print("After RUN:", read(0x24))
     name = read(0x01)
     print("Active patch:", name)
     if load_ram and name != "Licher":

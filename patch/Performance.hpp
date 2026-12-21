@@ -21,6 +21,7 @@ struct Sound {
   bool dropped;
   Preset preset;
   float amount, detail, beat;
+  bool sliceStart;
 };
 
 // 0 V leaves the original Dub timbre intact with nothing patched. The
@@ -87,26 +88,42 @@ class Performance {
   static_assert(sizeof(recipes) / sizeof(Recipe) == presetCount);
   Bank bank;
   Pickup character{0}, motion{0}, handVolume{0.8f}, handPitch{0.5f};
-  bool first = true, lastClock = false, hands = false;
+  bool first = true, lastClock = false, lastGate = false, hands = false, selecting = false;
+  float savedVolume = 0, savedPitch = 0;
   float clockAge = 2, beat = 60.0f / 124;
   float lift = 0, phase = 0, filter = 0, pitch = 0.5f;
   Envelope envelope;
 
   void controls(const Inputs& in, float dt) {
+    const Preset previous = mode();
     bank.update(in.shift, in.drop, dt);
     if (first) {
       character.value = in.c;
       motion.value = in.d;
       first = false;
     }
-    if (hands != bank.shifted()) {
-      hands = bank.shifted();
-      character.select(in.c);
+    if (bank.shifted() && !hands && !selecting) {
+      hands = true;
+      savedVolume = handVolume.value;
+      savedPitch = handPitch.value;
       handVolume.select(in.c);
-      motion.select(in.d);
       handPitch.select(in.d);
     }
-    // While scrolling, live CV on C or D must not overwrite virtual hands.
+    // A selector chord should keep C/D CV tracking, even if a voltage
+    // moved through a virtual pickup point between the two button presses.
+    if (mode() != previous) {
+      selecting = true;
+      hands = false;
+      handVolume.value = savedVolume;
+      handPitch.value = savedPitch;
+    }
+    if (!bank.shifted()) {
+      if (hands) {
+        character.select(in.c);
+        motion.select(in.d);
+      }
+      selecting = hands = false;
+    }
     if (!hands) {
       character.follow(in.c);
       motion.follow(in.d);
@@ -124,12 +141,17 @@ public:
   Sound update(const Inputs& in, float dt) {
     controls(in, dt);
     clockAge = std::min(2.0f, clockAge + dt);
-    if (in.clock && !lastClock) {
+    const bool clockEdge = in.clock && !lastClock;
+    if (clockEdge) {
       if (clockAge >= 0.24f && clockAge <= 1.0f &&
           std::abs(clockAge - beat) > 0.002f) beat = clockAge;
       clockAge = 0;
     }
     lastClock = in.clock;
+    // Without a clock, grab the start of each played note instead of
+    // sampling arbitrary rests on a free-running beat grid.
+    const bool sliceStart = clockEdge || (clockAge > 1.1f && in.gate && !lastGate);
+    lastGate = in.gate;
     const Recipe& r = recipes[static_cast<unsigned>(mode())];
     const bool dropped = bank.dropped;
     const float smooth = dt / (0.009f + dt);
@@ -154,7 +176,7 @@ public:
     filter += (target - filter) * dt / (0.003f + dt);
     return {std::min(filter, 0.5f), env * 0.8f, character.value, movement, pitch,
             beat * r.beats, space * r.echo, space * r.feedback, space * r.room,
-            0.46f + (r.decay - 0.46f) * space, dropped, mode(), space, motion.value, beat};
+            0.46f + (r.decay - 0.46f) * space, dropped, mode(), space, motion.value, beat, sliceStart};
   }
 };
 

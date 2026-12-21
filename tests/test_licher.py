@@ -76,6 +76,28 @@ class LicherTests(unittest.TestCase):
 
     @patch("builtins.print")
     @patch("lich.time.sleep")
+    @patch("lich.request")
+    def test_bad_checksum_stops_before_run(self, request, _sleep, _print):
+        error = ValueError("Error 0x60 Invalid SysEx checksum")
+        request.side_effect = ["Lich v22.5.0", "OK", error]
+        messages = []
+        class Output:
+            def send_message(self, data):
+                messages.append(bytes(data))
+        with self.assertRaisesRegex(ValueError, "Invalid SysEx checksum"):
+            lich.interact(None, Output(), 1, True)
+        self.assertTrue(messages)
+        self.assertTrue(all(m[3] == 0x10 for m in messages))
+        request.side_effect = ["Lich v22.5.0", error]
+        with self.assertRaises(ValueError):
+            lich.interact(None, Output(), 1, False)
+        request.side_effect = ["Lich v22.5.0", ValueError("Error 0x60 Invalid checksum"),
+                               "OK", "CPU: 6%", "Licher"]
+        lich.interact(None, Output(), 1, True)
+        self.assertEqual(messages[-1], bytes.fromhex("F0 7D 52 12 F7"))
+
+    @patch("builtins.print")
+    @patch("lich.time.sleep")
     def test_query_and_ram_only(self, _sleep, _print):
         class FakeMidi:
             def __init__(self):

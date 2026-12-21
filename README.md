@@ -37,9 +37,28 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 
 These are ten sounds inside one patch. The rotary encoder still browses stored OWL patches. Leave it alone while playing the bank. The host temporarily takes over the display during patch previews. Clean sends IN L to both outputs at unity gain, which can be louder than Dub. Turn down monitoring before comparing levels.
 
+## Preset and CV map
+
+CV A controls Energy on every digit. It lengthens the envelope and increases sustain. It also opens the filter on 1–9. The other three CV jacks follow the corresponding knobs. C adds pre-drive on 1–9 as well as setting the character listed here. D also sets slow filter motion. Pitch affects the East Beast filter on every preset, with an additional effect on 1–9.
+
+| Digit | B | C | D | Pitch on IN R |
+| --- | --- | --- | --- | --- |
+| 0 Clean | Envelope to filter | Cutoff offset | Filter movement | Sweeps filter CV while audio passes through unchanged |
+| 1 Dub | Dotted echoes + room | Drive | Stereo movement | Brightens echoes and room |
+| 2 Sub | Sub-octave level | Warmth | Sub tone | Adds harmonics to the sub |
+| 3 Reese | Stereo detuned layers | Growl | Beating rate | Widens detuning above the centered bass |
+| 4 Pluck | Resonator + eighth echoes | String brightness | Fine tuning | Tunes the resonator |
+| 5 Bloom | Shimmer + long reverb | Drive | Shimmer level | Bends the shimmer interval through an octave at center |
+| 6 Acid | Envelope wah | Resonance | Envelope sweep | Moves the resonant peak |
+| 7 Slice | Stutter mix | 2, 4, 8 or 16 slices per beat | Gate length | Changes playback from half to double speed |
+| 8 Crush | Digital grit + short repeats | Wavefold | Bit reduction | Sweeps the sample rate |
+| 9 Orbit | Ring modulation + echoes | Sine to square | Stereo phase | Sweeps the carrier frequency |
+
+Try a simple low single-oscillator bass on 2. Bring B up slowly and use the volume hand on D for the edge of the sub. On 7, turn B high, set C near 2 o'clock and patch the volume hand to D for rhythmic cuts. On 9, use the volume hand on B to morph into metallic echoes while sweeping the pitch antenna. Tap 2 to clear the repeats.
+
 **Playing without a theremin.** Hold Shift and sweep C through 80% (roughly 3 o'clock) to catch the virtual volume. It scales the effects controlled by B. Sweep D through noon to catch virtual pitch. It shifts filter cutoff and echo brightness. Turn up A and B to hear both. Release Shift and turn C and D back through their previous positions to regain Character and Movement. Each setting stays put until the knob reaches or crosses it. The small knobs by the CV jacks attenuate incoming voltage before it sums with A–D.
 
-**Timing.** Dub starts with dotted eighths at 124 BPM. Pluck uses eighths and shorter envelopes. Bloom uses quarters, longer envelopes and more reverb. An optional clock at GATE IN 2 supplies one pulse per quarter note (60–250 BPM). The last valid interval holds when the clock stops. Both gate inputs are digital. The patch samples them once per audio block, so use pulses longer than a block (about 0.67 ms at 48 kHz and 32 frames).
+**Timing.** Dub starts with dotted eighths at 124 BPM. Pluck uses eighths and shorter envelopes. Bloom uses quarters, longer envelopes and more reverb. An optional clock at GATE IN 2 supplies one pulse per quarter note (60–250 BPM). Slice captures the start of each beat or retriggers on Gate 1 notes when no clock is present. The last valid interval holds when the clock stops. Both gate inputs are digital. The patch samples them once per audio block, so use pulses longer than a block (about 0.67 ms at 48 kHz and 32 frames).
 
 **Etherwave Plus.** Pitch CV (nominal −2.5 to +4.5 V) always goes to the DC-coupled IN R. It adds to the virtual pitch setting. Start with Shift + D at noon. Only IN L enters the audio path. For volume CV (0 to +10 V), choose any of CV A–D. Start the corresponding large knob low for headroom and open the small attenuator gradually. Move the cable to change the destination. Other compatible CV sources can use the remaining jacks. Physical theremin testing is pending. See the [Moog guide](https://api.moogmusic.com/sites/default/files/2018-09/Etherwave_Plus_Manual_Full.pdf#page=5) and [OWL voltage input notes](https://www.openwarelab.org/Faust/).
 
@@ -84,7 +103,8 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 ## Development
 
 - [Performance.hpp](patch/Performance.hpp) handles gates, buttons, pickup, timing and modulation. A 4 ms attack completes even on a short trigger. The filter sums energy, pitch, movement and envelope. CV outputs are limited to 50% and 80% of full scale (roughly +5 V and +8 V, unmeasured).
-- [Effects.hpp](patch/Effects.hpp) handles mono input, stereo delay, reverb, fades and output limiting. It allocates delay lines at startup.
+- [Effects.hpp](patch/Effects.hpp) handles mono input, stereo delay, reverb, fades and output limiting. [Voices.hpp](patch/Voices.hpp) runs one effect at a time. Slice borrows the ping-pong buffer. Changing sounds briefly fades through the dry input and clears the previous effect history.
+- [Bank.hpp](patch/Bank.hpp) controls selection and Drop. [Display.hpp](patch/Display.hpp) refreshes just the seven segment outputs when OpenWare shows its active-patch dot. OpenWare also refreshes this display, so faint extra segments may be visible.
 - [LicherPatch.hpp](patch/LicherPatch.hpp) maps the OWL parameters and reads the discrete gate and switch inputs. Stock [Lich3 firmware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/Lich.cpp) combines each switch and gate. The patch reads the GPIO input registers separately on the Lich M4 and M7 only. On unknown hardware it falls back to the combined controls with Shift and clock disabled.
 - For external pitch the patch reads the factory input calibration. A zero multiplier would make the pitch constant. In that case it substitutes the [OpenWare nominal input values](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Inc/hardware.h) in RAM, leaving device settings untouched.
 

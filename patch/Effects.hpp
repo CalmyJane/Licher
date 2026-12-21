@@ -1,41 +1,8 @@
 #pragma once
 
-#include "Performance.hpp"
+#include "Voices.hpp"
 
 namespace licher {
-
-// Allocated when the patch starts. Resetting the valid length discards a
-// tail in constant time without zeroing a second of SDRAM in the callback.
-class Line {
-  float* data;
-  const int length;
-  int cursor = 0, filled = 0;
-public:
-  explicit Line(int size) : data(new float[size]), length(size) {}
-  Line(const Line&) = delete;
-  Line& operator=(const Line&) = delete;
-  ~Line() { delete[] data; }
-  void clear() { filled = 0; }
-  float read(int age) const {
-    if (age > filled) return 0;
-    int i = cursor - age;
-    return data[i < 0 ? i + length : i];
-  }
-  float oldest() const { return read(length); }
-  void push(float sample) {
-    data[cursor] = sample;
-    if (++cursor == length) cursor = 0;
-    if (filled < length) ++filled;
-  }
-  float diffuse(float input) {
-    const float delayed = oldest();
-    const float out = delayed - 0.6f * input;
-    push(input + 0.6f * out);
-    return out;
-  }
-};
-
-struct Stereo { float l, r; };
 
 class Ambience {
   Line scatter1, scatter2, a, b, c, d;
@@ -71,6 +38,7 @@ class Effects {
   const float sr, dcRate, slew, fadeRate;
   Line ping, pong;
   Ambience room;
+  Voices voices;
   int delay = 0, next = 0;
   float blend = 1, startup = 0, dc = 0, lowL = 0, lowR = 0;
   float drive = 0, echo = 0, verb = 0, feedback = 0, decay = 0;
@@ -95,19 +63,21 @@ class Effects {
 public:
   explicit Effects(float rate)
       : sr(rate), dcRate(94 / rate), slew(180 / rate), fadeRate(40 / rate),
-        ping(int(rate) + 1), pong(int(rate) + 1), room(rate) {}
+        ping(int(rate) + 1), pong(int(rate) + 1), room(rate), voices(rate, ping) {}
 
   void render(float* left, float* right, int frames, const Sound& requested) {
     // Crossfade through a common dry path. Run only one preset at a time
     // and discard the previous feedback state while its gain is zero.
     if (mix == 0 && current.preset != requested.preset) {
       clearTails();
+      voices.clear();
       drive = echo = verb = feedback = decay = 0;
       current = requested;
     }
     const bool switching = current.preset != requested.preset;
     if (!switching) current = requested;
     const Sound& s = current;
+    voices.begin(s);
     const float step = (switching ? -100.0f : 100.0f) / sr;
     const int target = std::clamp(int(sr * s.delaySeconds + 0.5f), 1, int(sr));
     if (!delay || quiet) delay = next = target;
@@ -133,8 +103,14 @@ public:
       verb += slew * (s.room - verb);
       feedback += slew * (s.feedback - feedback);
       decay += slew * (s.decay - decay);
-      float l = dry, r = dry;
-      if (echo + verb > 0.0002f) {
+      const auto voice = voices.process(dry, s, drive);
+      float l = voice.l, r = voice.r;
+      if (s.preset == Preset::Slice && verb > 0.0002f) {
+        quiet = false;
+        const Stereo tail = room.process(0.5f * (l + r), decay, tone);
+        l += verb * tail.l;
+        r += verb * tail.r;
+      } else if (s.preset != Preset::Slice && echo + verb > 0.0002f) {
         quiet = false;
         float x = ping.read(delay), y = pong.read(delay);
         if (blend < 1) {
@@ -146,9 +122,10 @@ public:
         }
         lowL += tone * (x - lowL);
         lowR += tone * (y - lowR);
-        ping.push(dry + feedback * lowR);
+        const float send = 0.5f * (l + r);
+        ping.push(send + feedback * lowR);
         pong.push((0.59f + 0.40f * feedback) * lowL);
-        const Stereo tail = room.process(dry + 0.26f * echo * (x + y), decay, tone);
+        const Stereo tail = room.process(send + 0.26f * echo * (x + y), decay, tone);
         const float width = 0.79f + 0.17f * s.motion;
         l += echo * (width * x + (1 - width) * y) + verb * tail.l;
         r += echo * (width * y + (1 - width) * x) + verb * tail.r;

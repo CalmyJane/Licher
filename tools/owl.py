@@ -42,20 +42,22 @@ def word(number):
     return encode(struct.pack(">I", number))
 
 
-def upload(data):
+def upload(data, chunk=210):
     # Source/FirmwareLoader.hpp expects a length, numbered chunks and CRC32.
     prefix = bytes.fromhex("F0 7D 52 10")
     yield prefix + word(0) + word(len(data)) + b"\xf7"
     index = 1
-    for offset in range(0, len(data), 210):
-        yield prefix + word(index) + encode(data[offset:offset + 210]) + b"\xf7"
+    for offset in range(0, len(data), chunk):
+        yield prefix + word(index) + encode(data[offset:offset + chunk]) + b"\xf7"
         index += 1
     yield prefix + word(index) + word(zlib.crc32(data)) + b"\xf7"
 
 
 def ram_messages(data):
     validate_patch(data)
-    yield from upload(data)
+    # 196 bytes aligns each RAM packet to both a 7-byte SysEx group and
+    # a 32-bit word. Leave offline system-firmware packaging unchanged.
+    yield from upload(data, chunk=196)
     yield bytes.fromhex("F0 7D 52 12 F7")  # RUN, no slot or flash write
 
 
