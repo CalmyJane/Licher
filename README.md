@@ -10,16 +10,8 @@ The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line.
 
 **Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit inside one RAM patch. You can unplug USB after loading. Changing OWL patches or powering down ends the session.
 
-1. Use Git for Windows and 64-bit Python 3.12. Open PowerShell in a short path without spaces and build the compact patch. The first run downloads the compiler and pinned SDK. See [build instructions](docs/BUILD.md#build-from-source) for the details.
-
-```powershell
-git clone https://github.com/CalmyJane/Licher.git
-Set-Location Licher
-python tools/build.py compact
-python -m unittest discover -s tests -v
-```
-
-2. Install the MIDI dependency once in the same folder.
+1. Choose [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) from the [latest release](https://github.com/CalmyJane/Licher/releases/latest), extract it and open PowerShell in the folder containing `requirements.txt`. The ZIP includes the tested patch and its source. If you cloned the repo or picked GitHub's automatic source archive, [build once](docs/BUILD.md#build-from-source) first.
+2. Use 64-bit Python 3.12. Install the MIDI dependency once.
 
 ```powershell
 python -m venv .venv
@@ -77,3 +69,7 @@ For the full CV map, clock sync, East Beast wiring and optional Moog Etherwave P
 ## Project
 
 Licher is an independent project by Calmy Jane built with [OwlProgram](https://github.com/RebelTechnology/OwlProgram/tree/a4cd0e858a1b5eb9d8b2338984caaab84f1ae60a). The [legacy firmware experiment](firmware/README.md) is a separate project for an older board. Please [report issues](https://github.com/CalmyJane/Licher/issues/new) with your board, firmware, connections and steps to reproduce.
+
+## License
+
+The original Licher code and documentation are available under the [MIT License](LICENSE). The compiled patch includes OwlProgram startup code and is distributed under GPLv3. The release ZIP includes its matching sources and [third-party notices](docs/LICENSING.md).

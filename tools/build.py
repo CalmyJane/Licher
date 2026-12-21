@@ -12,6 +12,7 @@ import zipfile
 from owl import FIRMWARE, PATCH, ROOT, firmware_file, validate_patch
 
 LOCAL = ROOT / ".local"
+BUNDLED_SDK = ROOT / "vendor/OwlProgram"
 OPENWARE = "62a0187797d81f01b5895e69814b7368f99cf69b"  # v22.5.0
 OWLPROGRAM = "a4cd0e858a1b5eb9d8b2338984caaab84f1ae60a"
 TOOLS = [
@@ -110,7 +111,10 @@ def compact_patch(sdk):
 
 
 def patch(compact=False):
-    sdk = checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp")
+    # Licher.zip ships the exact SDK sources used by the compact binary.
+    # The full SDK build still needs the complete upstream checkout.
+    sdk = (BUNDLED_SDK if compact and BUNDLED_SDK.is_dir()
+           else checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp"))
     data = compact_patch(sdk) if compact else sdk_patch(sdk)
     validate_patch(data)
     PATCH.parent.mkdir(parents=True, exist_ok=True)
@@ -145,7 +149,12 @@ if __name__ == "__main__":
     LOCAL.mkdir(exist_ok=True)
     if sys.platform == "win32":
         windows_tools()
-    for tool in ("git", "make", "arm-none-eabi-g++"):
+    tools = ["arm-none-eabi-g++", "arm-none-eabi-objcopy"]
+    if args.target != "compact" or not BUNDLED_SDK.is_dir():
+        tools.append("git")
+    if args.target != "compact":
+        tools.append("make")
+    for tool in tools:
         if not shutil.which(tool):
             sys.exit(f"Missing build tool: {tool}")
     if args.target in ("all", "patch", "compact"):

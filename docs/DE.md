@@ -8,16 +8,8 @@ Licher verbindet zehn Bass- und Effektpresets mit einer Hüllkurve und Filtermod
 
 Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. Die Bank läuft im RAM. Die Werksfirmware und die gespeicherten Plätze bleiben erhalten.
 
-1. Installiere Git für Windows und Python 3.12 in der 64-Bit-Version. Öffne PowerShell an einem kurzen Pfad ohne Leerzeichen und baue die Bank. Beim ersten Aufruf lädt das Skript die Werkzeuge und den OWL-Quellcode herunter.
-
-```powershell
-git clone https://github.com/CalmyJane/Licher.git
-Set-Location Licher
-python tools/build.py compact
-python -m unittest discover -s tests -v
-```
-
-2. Richte die MIDI-Bibliothek einmalig im selben Ordner ein.
+1. Lade [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) herunter. Entpacke die Datei und öffne PowerShell im Ordner mit `requirements.txt`. Bei einem Git-Klon oder dem automatischen GitHub-Quellarchiv musst du die Bank zuerst mit `python tools/build.py compact` bauen.
+2. Installiere Python 3.12 in der 64-Bit-Version. Richte die MIDI-Bibliothek einmalig ein.
 
 ```powershell
 python -m venv .venv
@@ -61,3 +53,7 @@ Bei Erfolg erscheint `Active patch: Licher` und auf dem Modul die **1**. Du kann
 **Ohne Theremin** hältst du Taste 1 und drehst B über etwa 80 Prozent für die virtuelle Lautstärke und D über die Mitte für die Tonhöhe. Nach dem Loslassen holst du die bisherigen Werte ab, indem du B und D über die alten Positionen drehst. C bleibt durchgehend aktiv.
 
 **Mit dem Etherwave Plus** geht Pitch an IN R und Volume nach Wahl an einen der Eingänge A bis D. Drehe zuerst den kleinen Abschwächer zu und stelle den großen Regler niedrig ein. Öffne den Abschwächer dann langsam. Die kleinen Regler beeinflussen nur die eingehende Spannung. Für musikalische Beispiele siehe die [Spielanleitung](PLAYING.md#etherwave-plus).
+
+## Lizenz
+
+Der eigene Licher-Code und die Anleitung stehen unter der [MIT-Lizenz](../LICENSE). Du kannst den Code auch kommerziell verwenden. Gib bei Kopien oder wesentlichen Teilen den Urheberrechts- und Lizenzhinweis mit. Die fertige Bank enthält zusätzlich Code aus OwlProgram und steht als Gesamtpaket unter GPLv3. Die ZIP-Datei enthält die zugehörigen Quellen und [Lizenzhinweise](LICENSING.md).

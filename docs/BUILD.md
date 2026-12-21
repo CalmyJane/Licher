@@ -4,6 +4,8 @@
 
 ## Build from source
 
+If you downloaded **Licher.zip** from [Releases](https://github.com/CalmyJane/Licher/releases/latest), you can [load the included binary](../README.md#load-licher) immediately. To rebuild that binary, open the extracted folder containing `requirements.txt` and start with `python tools/build.py compact` below. The compact target uses the included sources in `vendor/OwlProgram` and needs no SDK checkout. You still need an Arm toolchain, which the script downloads on Windows.
+
 The tested setup uses Windows, Git for Windows and 64-bit Python 3.12. Choose a short checkout path without spaces. Run these commands in PowerShell. A module is unnecessary for building and testing.
 
 ```powershell
