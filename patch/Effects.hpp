@@ -42,6 +42,7 @@ class Effects {
   int delay = 0, next = 0;
   float blend = 1, startup = 0, dc = 0, lowL = 0, lowR = 0;
   float drive = 0, echo = 0, verb = 0, feedback = 0, decay = 0;
+  float body = 0, wetLowL = 0, wetLowR = 0, wobble = 0;
   bool quiet = true;
   Sound current{};
   float mix = 0;
@@ -62,7 +63,7 @@ class Effects {
 
 public:
   explicit Effects(float rate)
-      : sr(rate), dcRate(94 / rate), slew(180 / rate), fadeRate(40 / rate),
+      : sr(rate), dcRate(63 / rate), slew(180 / rate), fadeRate(40 / rate),
         ping(int(rate) + 1), pong(int(rate) + 1), room(rate), voices(rate, ping) {}
 
   void render(float* left, float* right, int frames, const Sound& requested) {
@@ -72,6 +73,7 @@ public:
       clearTails();
       voices.clear();
       drive = echo = verb = feedback = decay = 0;
+      body = wetLowL = wetLowR = wobble = 0;
       current = requested;
     }
     const bool switching = current.preset != requested.preset;
@@ -86,6 +88,8 @@ public:
       blend = 0;
     }
     const float tone = 0.14f + 0.40f * s.pitch + 0.06f * s.motion;
+    const float drift = s.preset == Preset::Dub
+      ? sr * (0.0007f + 0.009f * s.intensity) * s.motion : 0;
     for (int i = 0; i < frames; ++i) {
       // Input R may carry a DC pitch signal. Only L ever enters the audio path.
       mix = unit(mix + step);
@@ -97,13 +101,14 @@ public:
         continue;
       }
       const float mono = left[i] - dc;
-      drive += slew * (s.character - drive);
+      drive += slew * (s.drive - drive);
       const float dry = mono * (1 + 2.0f * drive) / (1 + 3.2f * drive * std::abs(mono));
+      body += (830 / sr) * (dry - body);
       echo += slew * (s.echo - echo);
       verb += slew * (s.room - verb);
       feedback += slew * (s.feedback - feedback);
       decay += slew * (s.decay - decay);
-      const auto voice = voices.process(dry, s, drive);
+      const auto voice = voices.process(dry, s);
       float l = voice.l, r = voice.r;
       if (s.preset == Preset::Slice && verb > 0.0002f) {
         quiet = false;
@@ -112,11 +117,12 @@ public:
         r += verb * tail.r;
       } else if (s.preset != Preset::Slice && echo + verb > 0.0002f) {
         quiet = false;
-        float x = ping.read(delay), y = pong.read(delay);
+        wobble += slew * (drift - wobble);
+        float x = ping.tap(delay + wobble), y = pong.tap(delay - wobble);
         if (blend < 1) {
           // Crossfade delay taps on tempo changes without pitch bends.
-          x += blend * (ping.read(next) - x);
-          y += blend * (pong.read(next) - y);
+          x += blend * (ping.tap(next + wobble) - x);
+          y += blend * (pong.tap(next - wobble) - y);
           blend += fadeRate;
           if (blend >= 1) delay = next;
         }
@@ -132,6 +138,16 @@ public:
       } else if (!quiet) {
         clearTails();
       }
+      // Keep the root centered. Replace the bottom of the effect mix
+      // with the driven input. Sub deliberately adds its own mono octave.
+      if (s.preset != Preset::Sub) {
+        wetLowL += (1250 / sr) * (l - dry - wetLowL);
+        wetLowR += (1250 / sr) * (r - dry - wetLowR);
+        l -= wetLowL;
+        r -= wetLowR;
+      }
+      l += 0.30f * body;
+      r += 0.30f * body;
       left[i] = (dryBridge + mix * limit(l * 0.55f)) * startup;
       right[i] = (dryBridge + mix * limit(r * 0.55f)) * startup;
     }

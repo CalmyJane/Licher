@@ -69,8 +69,8 @@ int main() {
   pv->registerPatch("Licher", 2, 2);
   pv->registerPatchParameter(PARAMETER_A, "Energy");
   pv->registerPatchParameter(PARAMETER_B, "Amount");
-  pv->registerPatchParameter(PARAMETER_C, "Character");
-  pv->registerPatchParameter(PARAMETER_D, "Movement");
+  pv->registerPatchParameter(PARAMETER_C, "Release");
+  pv->registerPatchParameter(PARAMETER_D, "Detail");
   pv->registerPatchParameter(PARAMETER_F, "Filter>");
   pv->registerPatchParameter(PARAMETER_G, "Envelope>");
   int32_t io = 0, is = 0;
@@ -80,7 +80,7 @@ int main() {
   const float slope = is ? is / 65535.f : -10.75f;
   const int frames = pv->audio_blocksize;
   float l[128], r[128];
-  static char status[] = "Licher PATCH 1";
+  static char status[] = "Licher BASS 1";
   auto previous = licher::Preset::Count;
   for (;;) {
     pv->programReady();

@@ -48,8 +48,8 @@ public:
     }
     registerParameter(PARAMETER_A, "Energy");
     registerParameter(PARAMETER_B, "Amount");
-    registerParameter(PARAMETER_C, "Character");
-    registerParameter(PARAMETER_D, "Movement");
+    registerParameter(PARAMETER_C, "Release");
+    registerParameter(PARAMETER_D, "Detail");
     registerParameter(PARAMETER_F, "Filter>");
     registerParameter(PARAMETER_G, "Envelope>");
   }
@@ -84,7 +84,7 @@ public:
     }
     if (reported != sound.preset) {
       reported = sound.preset;
-      debugMessage(gpio == h7 ? "Licher PATCH M7" : gpio == f4 ? "Licher PATCH M4" :
+      debugMessage(gpio == h7 ? "Licher BASS M7" : gpio == f4 ? "Licher BASS M4" :
                    "Licher shared buttons", static_cast<int>(reported));
     }
     effects.render(left, right, frames, sound);

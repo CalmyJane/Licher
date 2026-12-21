@@ -17,12 +17,13 @@ struct Inputs {
 
 struct Sound {
   float filter, envelope;  // Positive DAC fractions, ~10 V full scale.
-  float character, motion, pitch;
+  float drive, motion, pitch;
   float delaySeconds, echo, feedback, room, decay;
   bool dropped;
   Preset preset;
   float amount, detail, beat;
   bool sliceStart;
+  float release, intensity;
 };
 
 // 0 V leaves the original Dub timbre intact with nothing patched. The
@@ -53,7 +54,7 @@ class Envelope {
   bool lastGate = false, attacking = false;
   float level = 0;
 public:
-  float update(bool gate, float dt, float energy, float length) {
+  float update(bool gate, float dt, float energy, float release) {
     if (gate && !lastGate) attacking = true;
     lastGate = gate;
     // Complete a short attack even on a one-block trigger.
@@ -61,9 +62,9 @@ public:
       level = unit(level + dt / 0.004f);
       if (level >= 1) attacking = false;
     } else {
-      const float sustain = gate ? 0.22f + 0.63f * energy : 0;
-      const float seconds = 0.075f + length * energy * energy;
-      const float rate = (gate ? 3.2f : 5.0f) * dt / seconds;
+      const float sustain = gate ? 0.36f + 0.49f * energy : 0;
+      // Only a released gate follows C. Held notes keep their attack and body.
+      const float rate = gate ? dt / (0.03f + 0.18f * energy) : 5.0f * dt / release;
       level += (sustain - level) * rate / (1 + rate);
       if (level < 0.00005f) level = 0;
     }
@@ -88,7 +89,7 @@ class Performance {
   };
   static_assert(sizeof(recipes) / sizeof(Recipe) == presetCount);
   Bank bank;
-  Pickup character{0}, motion{0}, handVolume{0.8f}, handPitch{0.5f};
+  Pickup amount{0}, detail{0}, handVolume{0.8f}, handPitch{0.5f};
   bool first = true, lastClock = false, lastGate = false, hands = false, selecting = false;
   float savedVolume = 0, savedPitch = 0;
   float clockAge = 2, beat = 60.0f / 124;
@@ -101,18 +102,18 @@ class Performance {
     const Preset previous = mode();
     bank.update(in.shift, in.drop, dt);
     if (first) {
-      character.value = in.c;
-      motion.value = in.d;
+      amount.value = in.b;
+      detail.value = in.d;
       first = false;
     }
     if (bank.shifted() && !hands && !selecting) {
       hands = true;
       savedVolume = handVolume.value;
       savedPitch = handPitch.value;
-      handVolume.select(in.c);
+      handVolume.select(in.b);
       handPitch.select(in.d);
     }
-    // A selector chord should keep C/D CV tracking, even if a voltage
+    // A selector chord should keep B/D CV tracking, even if a voltage
     // moved through a virtual pickup point between the two button presses.
     if (mode() != previous) {
       selecting = true;
@@ -122,16 +123,16 @@ class Performance {
     }
     if (!bank.shifted()) {
       if (hands) {
-        character.select(in.c);
-        motion.select(in.d);
+        amount.select(in.b);
+        detail.select(in.d);
       }
       selecting = hands = false;
     }
     if (!hands) {
-      character.follow(in.c);
-      motion.follow(in.d);
+      amount.follow(in.b);
+      detail.follow(in.d);
     } else if (!in.drop) {
-      handVolume.follow(in.c);
+      handVolume.follow(in.b);
       handPitch.follow(in.d);
     }
   }
@@ -161,25 +162,38 @@ public:
     lift += smooth * ((dropped ? 0 : in.a) - lift);
     const float source = unit(handPitch.value + pitchOffset(in.pitchVolts));
     pitch += smooth * (source - pitch);
-    const float space = dropped ? 0 : in.b * (0.2f + 0.8f * handVolume.value);
-    const float env = envelope.update(in.gate, dt, lift, r.length);
-    phase += dt * (0.08f + 1.42f * motion.value * motion.value);
+    // C is live even during Drop and virtual hand editing. Five time
+    // constants give about -43 dB, with most travel devoted to short notes.
+    const float base = 0.035f + 1.52f * in.c * in.c * in.c;
+    const float release = base + (dropped ? 0 : r.length * lift * lift);
+    const float env = envelope.update(in.gate, dt, lift, release);
+    const float space = dropped ? 0 : amount.value * (0.2f + 0.8f * handVolume.value);
+    // Preserve independent A and B control below the last part of the build.
+    const float push = unit((lift * space - 0.26f) * 1.73f);
+    const float intensity = push * push;
+    const float drive = 0.64f + 0.20f * lift + 0.48f * intensity;
+    const float d = detail.value;
+    phase += dt * (0.08f + (1.42f + 2.8f * intensity) * d * d);
     if (phase >= 1) phase -= 1;
     const float wave = 1 - 4 * std::abs(phase - 0.5f);
-    const float movement = motion.value * wave;
+    const float movement = (mode() == Preset::Clean || mode() == Preset::Dub)
+                             ? d * wave : 0;
     // Add pitch, envelope and movement to the baseline. Limit the sum to
     // half-scale and scale the amplitude envelope separately to 80 percent.
     float target = 0.026f + lift * (0.225f + 0.14f * pitch + 0.046f * movement)
                    + env * (0.104f + 0.074f * lift);
     if (mode() == Preset::Clean) {
       // Keep playing through the external VCA. Only CV changes the sound.
-      target = 0.18f * pitch + 0.16f * character.value + 0.15f * space * env
-               + lift * (0.08f + 0.055f * movement);
+      target = 0.18f * pitch + 0.18f * space * env
+               + lift * (0.10f + 0.085f * movement);
     }
     filter += (target - filter) * dt / (0.003f + dt);
-    return {std::min(filter, 0.5f), env * 0.8f, character.value, movement, pitch,
-            beat * r.beats, space * r.echo, space * r.feedback, space * r.room,
-            0.46f + (r.decay - 0.46f) * space, dropped, mode(), space, motion.value, beat, sliceStart};
+    const float feedback = std::min(0.94f, (space + 0.34f * intensity) * r.feedback);
+    const float room = std::min(1.0f, space + 0.16f * intensity);
+    return {std::min(filter, 0.5f), env * 0.8f, drive, movement, pitch,
+            beat * r.beats, space * r.echo, feedback, room * r.room,
+            0.46f + (r.decay - 0.46f) * room, dropped, mode(), space, d, beat,
+            sliceStart, release, intensity};
   }
 };
 

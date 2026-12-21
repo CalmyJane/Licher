@@ -48,7 +48,7 @@ class LicherTests(unittest.TestCase):
         data = owl.PATCH.read_bytes()
         owl.validate_patch(data)
         # Catch a stale build of the original level-only patch.
-        for label in (b"Energy", b"Amount", b"Character", b"Movement", b"Filter>", b"Envelope>"):
+        for label in (b"Energy", b"Amount", b"Release", b"Detail", b"Filter>", b"Envelope>"):
             self.assertIn(label + b"\0", data)
         for wrong in (data[:-1], b""):
             with self.assertRaises(ValueError):

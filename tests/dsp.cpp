@@ -60,31 +60,68 @@ void envelopeAndDrop() {
   high.tap(false);
   auto dry = high.tick(300);
   assert(dry.dropped && dry.room == 0 && dry.echo == 0 && high.panel.secondLed());
-  assert(dry.filter < 0.1f && dry.envelope < 0.2f);
+  assert(dry.filter < 0.1f && std::abs(dry.envelope - 0.288f) < 0.002f);
   high.tap(false);
   assert(!high.tick().dropped && high.tick().echo > 0.6f);
   high.in.gate = false;
   assert(high.tick(5000).envelope == 0);
 }
 
+void releaseRange() {
+  for (unsigned n = 0; n < presetCount; ++n) {
+    Rig r;
+    r.in.a = 0;
+    r.choose(static_cast<Preset>(n));
+    for (float c : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+      r.in.c = c;
+      const float seconds = 0.035f + 1.52f * c * c * c;
+      r.in.gate = true;
+      const auto held = r.tick(450);
+      assert(std::abs(held.release - seconds) < 0.0001f);
+      assert(std::abs(held.envelope - 0.288f) < 0.001f);
+      r.in.gate = false;
+      auto tail = r.tick(int(seconds * sr / block + 0.5f));
+      const float ratio = tail.envelope / held.envelope;
+      assert(ratio > 0.006f && ratio < 0.009f);
+    }
+    r.in.c = 0.5f;
+    r.in.a = 1;
+    auto build = r.tick(400);
+    assert(build.release > 0.54f && build.intensity > 0.99f);
+    r.tap(false);
+    auto base = r.tick();
+    assert(base.dropped && base.intensity == 0 && base.amount == 0);
+    assert(std::abs(base.release - 0.225f) < 0.0001f);
+    r.in.c = 1;
+    assert(std::abs(r.tick().release - 1.555f) < 0.0001f);
+    r.tap(false);
+    assert(r.tick(200).release > 1.87f);
+  }
+}
+
 void hands() {
   Rig r;
+  r.in.b = 0.65f;
   auto initial = r.tick(100);
   r.in.shift = true;
   r.tick(12);
-  r.in.c = 0.6f;
+  r.in.b = 0.75f;
   assert(r.tick().echo == initial.echo); // below stored 0.80
-  r.in.c = r.in.d = 0.9f;
+  r.in.b = r.in.d = 0.9f;
+  r.in.c = 0.7f; // C stays live even while editing both virtual hands
   auto caught = r.tick(150);
-  assert(caught.character == initial.character && caught.echo > initial.echo);
+  assert(caught.release > initial.release + 0.48f && caught.echo > initial.echo);
+  assert(caught.detail == initial.detail);
   assert(caught.pitch > 0.89f && caught.envelope == 0);
   r.in.shift = false;
   r.tick(12);
-  r.in.c = r.in.d = 0.5f;
-  assert(r.tick().character == initial.character);
-  r.in.c = r.in.d = 0.1f;
+  r.in.b = 0.75f;
+  r.in.d = 0.5f;
+  assert(r.tick().detail == initial.detail && r.tick().echo == caught.echo);
+  r.in.b = 0.65f;
+  r.in.d = 0.1f;
   auto normal = r.tick();
-  assert(normal.character == 0.1f && normal.echo == caught.echo);
+  assert(normal.detail == 0.1f && normal.echo == caught.echo);
   r.in.encoderStep = 1;
   assert(r.tick().preset == Preset::Sub);
   r.in.encoderStep = -1;
@@ -100,7 +137,7 @@ void hands() {
   wired.in.c = 1;
   auto bright = wired.tick(300);
   assert(dark.pitch < 0.001f && bright.pitch > 0.999f && bright.filter > dark.filter);
-  assert(dark.character == 0 && bright.character == 1);
+  assert(bright.release > dark.release + 1.5f);
   // Pitch is summed with the virtual hand and bounded even at extremes.
   r.in.pitchVolts = -2.5f;
   assert(std::abs(r.tick(300).pitch - 0.4f) < 0.001f);
@@ -215,6 +252,7 @@ void clean() {
 
 void audio() {
   Rig r;
+  r.in.d = 0; // center the Dub taps for the impulse timing test
   Effects fx(sr);
   std::vector<float> l(48000), right(48000, 1.0f);
   auto sound = r.tick(150);
@@ -300,14 +338,54 @@ void presetSweep() {
     assert(energy > 0.015f && energy < 0.22f);
     for (const auto& other : previous) assert(rms(base, other) > 0.005f);
     previous.push_back(base);
-    // In Clean B-D and pitch act strictly on the outgoing filter CV.
+    // The test phrase models the external VCA. C changes its release in Clean too.
     for (auto member : {&Inputs::a, &Inputs::b, &Inputs::c, &Inputs::d, &Inputs::pitchVolts}) {
       auto changed = in;
       changed.*member = member == &Inputs::pitchVolts ? 4.5f : 0;
       float diff = rms(base, phrase(p, changed));
-      if (p == Preset::Clean && member != &Inputs::a) assert(diff == 0);
+      if (p == Preset::Clean && member != &Inputs::a && member != &Inputs::c) assert(diff == 0);
       else assert(diff > 0.0001f);
     }
+  }
+}
+
+// Measure only the original note after folding stereo down to mono.
+// Louder distortion, reverb, or a sub-octave cannot mask a missing root.
+float rootGain(Preset mode, int hz, float build) {
+  Rig r;
+  r.in.a = r.in.b = build;
+  r.in.d = 0.72f;
+  r.in.gate = true;
+  r.choose(mode);
+  Effects fx(sr);
+  double real = 0, imag = 0;
+  constexpr float amplitude = 0.125f;
+  for (int n = 0; n < 4500; ++n) {
+    float l[block], right[block]{};
+    auto angle = [=](int j) { return 6.283185307179586 * hz * (n * block + j) / sr; };
+    for (int i = 0; i < block; ++i) l[i] = amplitude * float(std::sin(angle(i)));
+    fx.render(l, right, block, r.tick());
+    if (n < 3000) continue;
+    for (int i = 0; i < block; ++i) {
+      const float sum = l[i] + right[i];
+      real += sum * std::cos(angle(i));
+      imag += sum * std::sin(angle(i));
+      assert(std::abs(l[i]) <= 0.47f && std::abs(right[i]) <= 0.47f);
+    }
+  }
+  return float(std::sqrt(real * real + imag * imag) / (sr * amplitude));
+}
+
+void bassSweep() {
+  for (unsigned n = 0; n < presetCount; ++n) {
+    const auto p = static_cast<Preset>(n);
+    float low = 10, high = 10;
+    for (int hz : {45, 80, 110}) {
+      low = std::min(low, rootGain(p, hz, 0.12f));
+      high = std::min(high, rootGain(p, hz, 1.0f));
+    }
+    std::printf("Preset %u  minimum root gain  low %.3f  high %.3f\n", n, low, high);
+    assert(low > 0.99f && high > 0.60f);
   }
 }
 
@@ -321,7 +399,7 @@ void octaveDivider() {
   float last = 0;
   for (int i = 0; i < 96000; ++i) {
     const float sample = 0.24f * std::sin(6.2831853f * (i % 480) / 480.0f);
-    const float bass = v.process(sample, s, 0.5f).l - (1 - 0.19f * s.amount) * sample;
+    const float bass = v.process(sample, s).l - (1 - 0.19f * s.amount) * sample;
     if (i >= 48000 && bass > 0 && last <= 0) ++crossings;
     last = bass;
   }
@@ -343,11 +421,12 @@ void sliceAttack() {
   Line scratch(48001);
   Voices v(sr, scratch);
   s.beat = 0.5f;
-  s.character = 0.6f; // eight slices per beat
-  s.detail = s.amount = 1;
+  s.detail = 0.6f; // eight slices per beat
+  s.amount = 1;
+  s.intensity = 0;
   v.begin(s);
   for (int i = 0; i <= 6000; ++i) {
-    const auto out = v.process(i == 600 ? 0.18f : 0.0f, s, 0);
+    const auto out = v.process(i == 600 ? 0.18f : 0.0f, s);
     if (i == 3600) assert(out.r > 0.18f && out.l < out.r);
   }
 }
@@ -357,16 +436,17 @@ void cvWhileSelecting() {
   r.tick(180);
   r.in.shift = true;
   r.tick(15);
-  r.in.d = r.in.c = 1;
+  r.in.d = r.in.c = r.in.b = 1;
   r.tick(30);
   r.in.drop = true;
   auto sound = r.tick(300);
-  assert(sound.preset == Preset::Sub && sound.character == 1 && sound.detail == 1);
+  assert(sound.preset == Preset::Sub && sound.release > 2.19f && sound.detail == 1);
   assert(std::abs(sound.pitch - 0.5f) < 0.001f);
   r.in.shift = r.in.drop = false;
-  r.in.c = r.in.d = 0.7f;
+  r.in.c = r.in.d = r.in.b = 0.7f;
   sound = r.tick(200);
-  assert(sound.character == 0.7f && sound.detail == 0.7f);
+  assert(std::abs(sound.amount - 0.588f) < 0.001f && sound.detail == 0.7f);
+  assert(std::abs(sound.release - 1.206f) < 0.001f);
 }
 
 void switching() {
@@ -413,6 +493,7 @@ void stress(float rate) {
 
 int main() {
   envelopeAndDrop();
+  releaseRange();
   hands();
   modesAndClock();
   encoder();
@@ -420,6 +501,7 @@ int main() {
   clean();
   audio();
   presetSweep();
+  bassSweep();
   octaveDivider();
   sliceAttack();
   cvWhileSelecting();
