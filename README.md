@@ -116,7 +116,7 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 
 ### Device test
 
-The earlier 7,920-byte button-controlled bank passed both checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher bank 1`, 10% CPU and 429,440 bytes of allocated audio buffers. The older Cortex-M4 board has yet to be tested.
+The 8,072-byte compact encoder build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher PATCH 1`, 11% CPU and 429,440 bytes of allocated audio buffers. The older Cortex-M4 board has yet to be tested.
 
 To check the encoder build, keep monitoring low. Start at 1, turn two clicks clockwise to 3, then three back through 2, 1 and 0. Another click left should give 9. Wait five seconds and check that 9 stays selected. Verify that Drop and any virtual hand settings survive a preset change.
 
