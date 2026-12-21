@@ -118,9 +118,9 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 
 ### Device test
 
-The earlier 8,072-byte encoder build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher PATCH 1`, 11% CPU and 429,440 bytes of allocated audio buffers. USB messages confirmed forward and reverse selection and wraparound. The older Cortex-M4 board has yet to be tested.
+The 8,912-byte compact bass build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher BASS 1`, 12–13% CPU in Dub and 429,440 bytes of allocated audio buffers. USB messages on the preceding encoder build confirmed forward and reverse selection and wraparound. The older Cortex-M4 board has yet to be tested.
 
-The compact bass build reports `Licher BASS 1` on startup. In the native tests, [bassSweep](tests/dsp.cpp) measures the fundamental in the mono sum at 45, 80 and 110 Hz at two A/B settings. These are software measurements using sine waves, independent of the East Beast and mixer levels.
+In the native tests, [bassSweep](tests/dsp.cpp) measures the fundamental after folding stereo down to mono. With 45, 80 and 110 Hz sine waves at 0.125 amplitude, D at 72% and the default virtual hands, presets 1–9 retained at least 1.21 times the input fundamental with A and B at 12%, and 1.10 times with both at maximum. Clean stayed at unity. These are software measurements, independent of the East Beast and mixer levels.
 
 To check the encoder build, keep monitoring low. Start at 1, turn two clicks clockwise to 3, then three back through 2, 1 and 0. Another click left should give 9. Wait five seconds and check that 9 stays selected. Verify that Drop and any virtual hand settings survive a preset change.
 

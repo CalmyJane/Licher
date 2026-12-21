@@ -385,7 +385,11 @@ void bassSweep() {
       high = std::min(high, rootGain(p, hz, 1.0f));
     }
     std::printf("Preset %u  minimum root gain  low %.3f  high %.3f\n", n, low, high);
-    assert(low > 0.99f && high > 0.60f);
+    if (p == Preset::Clean) {
+      assert(std::abs(low - 1) < 0.001f && std::abs(high - 1) < 0.001f);
+    } else {
+      assert(low > 1.15f && high > 1.0f);
+    }
   }
 }
 
