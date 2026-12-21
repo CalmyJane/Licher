@@ -1,4 +1,4 @@
-"""Offline tests. Run after building both targets."""
+"""Offline tests. Build the patch first. Building all also tests firmware packaging."""
 
 import sys
 import unittest
@@ -44,6 +44,19 @@ class LicherTests(unittest.TestCase):
             raw = (bytes(range(256)) * 2)[:length]
             self.check_upload(list(owl.upload(raw)), raw)
 
+    def test_performance_patch(self):
+        data = owl.PATCH.read_bytes()
+        owl.validate_patch(data)
+        # Catch a stale build of the original level-only patch.
+        for label in (b"Energy", b"Space", b"Character", b"Movement", b"Filter>", b"Envelope>"):
+            self.assertIn(label + b"\0", data)
+        for wrong in (data[:-1], b""):
+            with self.assertRaises(ValueError):
+                list(owl.ram_messages(wrong))
+        with self.assertRaises(ValueError):
+            owl.firmware_file(data)
+
+    @unittest.skipUnless(owl.FIRMWARE.exists(), "optional OWL2 firmware was not built")
     def test_firmware_stays_separate(self):
         raw = (owl.ROOT / ".local/OpenWare/Lich/Build/Lich.bin").read_bytes()
         syx = owl.FIRMWARE.read_bytes()
@@ -51,11 +64,9 @@ class LicherTests(unittest.TestCase):
         self.check_upload(packets[:-1], raw)
         self.assertEqual(packets[-1][:4], bytes.fromhex("F0 7D 52 13"))
         self.assertEqual(number(packets[-1][4:-1]), zlib.crc32(raw))
-        for wrong in (raw, syx, owl.PATCH.read_bytes()[:-1], b""):
+        for wrong in (raw, syx):
             with self.assertRaises(ValueError):
                 list(owl.ram_messages(wrong))
-        with self.assertRaises(ValueError):
-            owl.firmware_file(owl.PATCH.read_bytes())
 
     def test_midi_selection(self):
         self.assertEqual(lich.port(["Other", "OWL-LICH 1"]), 1)

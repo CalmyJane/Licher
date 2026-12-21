@@ -79,7 +79,10 @@ def make(path, *args):
 
 def patch():
     sdk = checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp")
-    make(sdk, "PATCHNAME=Licher", "PATCHSOURCE=../../patch", "LIBS=owl-dsp", "owl2")
+    # This SDK writes PatchProgram.d but arm.mk still includes dependency
+    # files via the old SOLO_OBJS name. Track edits to all patch headers.
+    make(sdk, "PATCHNAME=Licher", "PATCHSOURCE=../../patch", "LIBS=owl-dsp",
+         "SOLO_OBJS=$(PATCH_OBJS)", "owl2")
     data = (sdk / "Build/owl2/patch.bin").read_bytes()
     validate_patch(data)
     PATCH.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +112,7 @@ def firmware():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["all", "patch", "firmware"], nargs="?", default="all")
+    parser.add_argument("target", choices=["all", "patch", "firmware"], nargs="?", default="patch")
     args = parser.parse_args()
     LOCAL.mkdir(exist_ok=True)
     if sys.platform == "win32":
