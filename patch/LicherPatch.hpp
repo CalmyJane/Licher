@@ -5,6 +5,7 @@
 #include "VoltsPerOctave.h"
 #include "message.h"
 #include "Effects.hpp"
+#include "Display.hpp"
 
 class LicherPatch : public Patch {
   // OpenWare Lich.cpp reports SW1 OR Gate 1 as BUTTON_A and SW2 OR
@@ -32,6 +33,7 @@ class LicherPatch : public Patch {
   licher::Performance performance;
   licher::Effects effects{getSampleRate()};
   VoltsPerOctave pitchInput{true};
+  licher::Preset reported = licher::Preset::Count;
 
 public:
   LicherPatch() {
@@ -43,12 +45,11 @@ public:
       pitchInput.multiplier = -10.75f;
     }
     registerParameter(PARAMETER_A, "Energy");
-    registerParameter(PARAMETER_B, "Space");
+    registerParameter(PARAMETER_B, "Amount");
     registerParameter(PARAMETER_C, "Character");
     registerParameter(PARAMETER_D, "Movement");
     registerParameter(PARAMETER_F, "Filter>");
     registerParameter(PARAMETER_G, "Envelope>");
-    debugMessage(gpio == f4 ? "Licher Dub M4" : gpio == h7 ? "Licher Dub M7" : "Licher shared buttons");
   }
 
   void processAudio(AudioBuffer& audio) override {
@@ -67,17 +68,21 @@ public:
       gpio ? active(0, 15) : isButtonPressed(BUTTON_B), // PA15
       gpio && active(3, 2)                             // PD2
     };
-    if (performance.isExternal()) {
-      float sum = 0;
-      for (int i = 0; i < frames; ++i) sum += right[i];
-      in.pitchVolts = pitchInput.sampleToVolts(sum / frames);
-    }
+    float sum = 0;
+    for (int i = 0; i < frames; ++i) sum += right[i];
+    in.pitchVolts = pitchInput.sampleToVolts(sum / frames);
     const auto sound = performance.update(in, frames / getSampleRate());
     setParameterValue(PARAMETER_F, sound.filter);
     setParameterValue(PARAMETER_G, sound.envelope);
     if (gpio) {
       setButton(BUTTON_A, in.gate || performance.isShifted() ? ON : OFF);
       setButton(BUTTON_B, performance.secondLed() ? ON : OFF);
+      licher::Digit::encode(sound.preset).show(gpio);
+    }
+    if (reported != sound.preset) {
+      reported = sound.preset;
+      debugMessage(gpio == h7 ? "Licher bank M7" : gpio == f4 ? "Licher bank M4" :
+                   "Licher shared buttons", static_cast<int>(reported));
     }
     effects.render(left, right, frames, sound);
   }

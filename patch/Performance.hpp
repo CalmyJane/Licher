@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "Bank.hpp"
 
 namespace licher {
 
@@ -18,20 +19,16 @@ struct Sound {
   float character, motion, pitch;
   float delaySeconds, echo, feedback, room, decay;
   bool dropped;
+  Preset preset;
+  float amount, detail, beat;
 };
 
-class Switch {
-  float pending = 0;
-public:
-  bool down = false;
-  bool changed(bool input, float dt) {
-    pending = input == down ? 0 : pending + dt;
-    if (pending < 0.005f) return false;
-    pending = 0;
-    down = input;
-    return true;
-  }
-};
+// 0 V leaves the original Dub timbre intact with nothing patched. The
+// asymmetric Etherwave Plus range reaches either end of the virtual hand.
+inline float pitchOffset(float volts) {
+  if (std::abs(volts) < 0.03f) return 0;
+  return std::clamp(volts / (volts < 0 ? 5.0f : 9.0f), -0.5f, 0.5f);
+}
 
 // Each page remembers its value. Catch it from either direction, including
 // a fast sweep across the target between two consecutive audio blocks.
@@ -73,74 +70,56 @@ public:
 };
 
 class Performance {
-public:
-  enum Mode { Dub, Pluck, Bloom };
-private:
   struct Recipe { float beats, length, echo, feedback, room, decay; };
   static constexpr Recipe recipes[] = {
-    {0.75f, 0.95f, 0.76f, 0.80f, 0.32f, 0.85f},  // dotted eighth
-    {0.50f, 0.32f, 0.49f, 0.53f, 0.18f, 0.70f},
-    {1.00f, 1.65f, 0.41f, 0.63f, 0.78f, 0.93f}
+    // Beats, release, delay mix, feedback, room mix, room decay
+    {0.50f, 0.95f, 0,     0,     0,     0    }, // Clean
+    {0.75f, 0.95f, 0.76f, 0.80f, 0.32f, 0.85f}, // Dub
+    {0.50f, 0.65f, 0,     0,     0,     0    }, // Sub
+    {0.50f, 0.82f, 0,     0,     0.12f, 0.64f}, // Reese
+    {0.50f, 0.32f, 0.49f, 0.53f, 0.18f, 0.70f}, // Pluck
+    {1.00f, 1.65f, 0.41f, 0.63f, 0.78f, 0.93f}, // Bloom
+    {0.75f, 0.39f, 0.32f, 0.62f, 0.10f, 0.67f}, // Acid
+    {0.50f, 0.52f, 0,     0,     0.12f, 0.69f}, // Slice
+    {0.25f, 0.48f, 0.39f, 0.50f, 0.10f, 0.67f}, // Crush
+    {0.75f, 1.24f, 0.69f, 0.88f, 0.58f, 0.91f}  // Orbit
   };
-  Mode selected = Dub;
-  Switch shift, second;
+  static_assert(sizeof(recipes) / sizeof(Recipe) == presetCount);
+  Bank bank;
   Pickup character{0}, motion{0}, handVolume{0.8f}, handPitch{0.5f};
-  bool first = true, dropped = false, external = false;
-  bool chord = false, lastClock = false;
-  float held = 0, pulses = 0, clockAge = 2, beat = 60.0f / 124;
+  bool first = true, lastClock = false, hands = false;
+  float clockAge = 2, beat = 60.0f / 124;
   float lift = 0, phase = 0, filter = 0, pitch = 0.5f;
   Envelope envelope;
 
   void controls(const Inputs& in, float dt) {
-    const bool pageChange = shift.changed(in.shift, dt);
-    if (second.changed(in.drop, dt)) {
-      if (second.down) {
-        chord = shift.down;
-        held = 0;
-        if (!chord) dropped = !dropped;
-      } else if (chord && held < 1.5f) {
-        selected = static_cast<Mode>((selected + 1) % 3);
-        pulses = (selected + 1) * 0.24f;
-      }
-    }
-    bool sourceChange = false;
-    if (chord && shift.down && second.down && held < 1.5f) {
-      held += dt;
-      if (held >= 1.5f) {
-        external = !external;
-        sourceChange = true;
-        pulses = (external ? 4 : 1) * 0.24f;
-      }
-    }
-    pulses = std::max(0.0f, pulses - dt);
+    bank.update(in.shift, in.drop, dt);
     if (first) {
       character.value = in.c;
       motion.value = in.d;
       first = false;
     }
-    if (sourceChange || pageChange) {
+    if (hands != bank.shifted()) {
+      hands = bank.shifted();
       character.select(in.c);
       handVolume.select(in.c);
       motion.select(in.d);
       handPitch.select(in.d);
     }
-    // With a real Etherwave the C jack carries volume. Lock the character
-    // setting captured on entry so the voltage doesn't also drive distortion.
-    if (!external) {
-      if (shift.down) handVolume.follow(in.c);
-      else character.follow(in.c);
+    // While scrolling, live CV on C or D must not overwrite virtual hands.
+    if (!hands) {
+      character.follow(in.c);
+      motion.follow(in.d);
+    } else if (!in.drop) {
+      handVolume.follow(in.c);
+      handPitch.follow(in.d);
     }
-    if (!shift.down) motion.follow(in.d);
-    else if (!external) handPitch.follow(in.d);
   }
 
 public:
-  bool isShifted() const { return shift.down; }
-  bool isExternal() const { return external; }
-  Mode mode() const { return selected; }
-  bool secondLed() const {
-    return pulses > 0 ? std::fmod(pulses, 0.24f) > 0.12f : dropped;
-  }
+  bool isShifted() const { return bank.shifted(); }
+  Preset mode() const { return bank.selected; }
+  bool secondLed() const { return bank.dropped; }
 
   Sound update(const Inputs& in, float dt) {
     controls(in, dt);
@@ -151,13 +130,13 @@ public:
       clockAge = 0;
     }
     lastClock = in.clock;
-    const Recipe& r = recipes[selected];
+    const Recipe& r = recipes[static_cast<unsigned>(mode())];
+    const bool dropped = bank.dropped;
     const float smooth = dt / (0.009f + dt);
     lift += smooth * ((dropped ? 0 : in.a) - lift);
-    const float source = external ? unit((in.pitchVolts + 2.5f) / 7) : handPitch.value;
+    const float source = unit(handPitch.value + pitchOffset(in.pitchVolts));
     pitch += smooth * (source - pitch);
-    const float volume = external ? in.c : handVolume.value;
-    const float space = dropped ? 0 : in.b * (0.2f + 0.8f * volume);
+    const float space = dropped ? 0 : in.b * (0.2f + 0.8f * handVolume.value);
     const float env = envelope.update(in.gate, dt, lift, r.length);
     phase += dt * (0.08f + 1.42f * motion.value * motion.value);
     if (phase >= 1) phase -= 1;
@@ -165,12 +144,17 @@ public:
     const float movement = motion.value * wave;
     // Add pitch, envelope and movement to the baseline. Limit the sum to
     // half-scale and scale the amplitude envelope separately to 80 percent.
-    const float target = 0.026f + lift * (0.225f + 0.14f * pitch + 0.046f * movement)
-                         + env * (0.104f + 0.074f * lift);
+    float target = 0.026f + lift * (0.225f + 0.14f * pitch + 0.046f * movement)
+                   + env * (0.104f + 0.074f * lift);
+    if (mode() == Preset::Clean) {
+      // Keep playing through the external VCA. Only CV changes the sound.
+      target = 0.18f * pitch + 0.16f * character.value + 0.15f * space * env
+               + lift * (0.08f + 0.055f * movement);
+    }
     filter += (target - filter) * dt / (0.003f + dt);
     return {std::min(filter, 0.5f), env * 0.8f, character.value, movement, pitch,
             beat * r.beats, space * r.echo, space * r.feedback, space * r.room,
-            0.46f + (r.decay - 0.46f) * space, dropped};
+            0.46f + (r.decay - 0.46f) * space, dropped, mode(), space, motion.value, beat};
   }
 };
 

@@ -75,6 +75,15 @@ class Effects {
   float blend = 1, startup = 0, dc = 0, lowL = 0, lowR = 0;
   float drive = 0, echo = 0, verb = 0, feedback = 0, decay = 0;
   bool quiet = true;
+  Sound current{};
+  float mix = 0;
+
+  void clearTails() {
+    ping.clear(); pong.clear(); room.clear();
+    lowL = lowR = 0;
+    blend = 1;
+    quiet = true;
+  }
 
   static float limit(float x) {
     const float excess = std::abs(x) - 0.27f;
@@ -88,7 +97,18 @@ public:
       : sr(rate), dcRate(94 / rate), slew(180 / rate), fadeRate(40 / rate),
         ping(int(rate) + 1), pong(int(rate) + 1), room(rate) {}
 
-  void render(float* left, float* right, int frames, const Sound& s) {
+  void render(float* left, float* right, int frames, const Sound& requested) {
+    // Crossfade through a common dry path. Run only one preset at a time
+    // and discard the previous feedback state while its gain is zero.
+    if (mix == 0 && current.preset != requested.preset) {
+      clearTails();
+      drive = echo = verb = feedback = decay = 0;
+      current = requested;
+    }
+    const bool switching = current.preset != requested.preset;
+    if (!switching) current = requested;
+    const Sound& s = current;
+    const float step = (switching ? -100.0f : 100.0f) / sr;
     const int target = std::clamp(int(sr * s.delaySeconds + 0.5f), 1, int(sr));
     if (!delay || quiet) delay = next = target;
     if (blend >= 1 && target != delay) {
@@ -98,7 +118,14 @@ public:
     const float tone = 0.14f + 0.40f * s.pitch + 0.06f * s.motion;
     for (int i = 0; i < frames; ++i) {
       // Input R may carry a DC pitch signal. Only L ever enters the audio path.
+      mix = unit(mix + step);
+      startup = std::min(1.0f, startup + fadeRate);
       dc += dcRate * (left[i] - dc);
+      const float dryBridge = (1 - mix) * limit(left[i] * 0.55f);
+      if (s.preset == Preset::Clean) {
+        right[i] = left[i] = (dryBridge + mix * left[i]) * startup;
+        continue;
+      }
       const float mono = left[i] - dc;
       drive += slew * (s.character - drive);
       const float dry = mono * (1 + 2.0f * drive) / (1 + 3.2f * drive * std::abs(mono));
@@ -126,14 +153,10 @@ public:
         l += echo * (width * x + (1 - width) * y) + verb * tail.l;
         r += echo * (width * y + (1 - width) * x) + verb * tail.r;
       } else if (!quiet) {
-        ping.clear(); pong.clear(); room.clear();
-        lowL = lowR = 0;
-        blend = 1;
-        quiet = true;
+        clearTails();
       }
-      startup = std::min(1.0f, startup + fadeRate);
-      left[i] = limit(l * 0.55f * startup);
-      right[i] = limit(r * 0.55f * startup);
+      left[i] = (dryBridge + mix * limit(l * 0.55f)) * startup;
+      right[i] = (dryBridge + mix * limit(r * 0.55f)) * startup;
     }
   }
 };

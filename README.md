@@ -27,19 +27,21 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 | Control | What it does |
 | --- | --- |
 | A · Energy | Opens the filter, raises sustain and extends the envelope release |
-| B · Space | Raises stereo ping-pong delay level, feedback and reverb |
-| C · Character | Adds drive to the signal before the effects |
-| D · Movement | Increases the speed and depth of slow filter and stereo modulation |
+| B · Amount | Brings in the preset's main effect. In Dub it controls stereo delay, feedback and reverb |
+| C · Character | Sets the preset's tone or texture |
+| D · Movement | Controls movement and a detail of the selected effect |
 | Button 1 · Shift | Hold to use C and D as virtual theremin hands |
-| Button 2 · Drop | Toggles Drop. LED 2 stays on while dropped, except during mode indications |
-| Shift + tap 2 | Cycles Dub → Pluck → Bloom → Dub. LED 2 flashes once, twice or three times respectively |
-| Hold both for 1.5 seconds | Toggles external theremin mode. Four flashes mean external, one means virtual |
+| Button 2 · Drop | Toggles Drop. LED 2 stays on while dropped, even across presets |
+| Hold 1, tap 2 | Advances the digit. The patch starts at 1 (Dub), wraps from 9 to 0 (Clean), then returns to 1 |
+| Hold both | Scrolls after a short pause. Release either button on the digit you want |
+
+These are ten sounds inside one patch. The rotary encoder still browses stored OWL patches. Leave it alone while playing the bank. The host temporarily takes over the display during patch previews. Clean sends IN L to both outputs at unity gain, which can be louder than Dub. Turn down monitoring before comparing levels.
 
 **Playing without a theremin.** Hold Shift and sweep C through 80% (roughly 3 o'clock) to catch the virtual volume. It scales the effects controlled by B. Sweep D through noon to catch virtual pitch. It shifts filter cutoff and echo brightness. Turn up A and B to hear both. Release Shift and turn C and D back through their previous positions to regain Character and Movement. Each setting stays put until the knob reaches or crosses it. The small knobs by the CV jacks attenuate incoming voltage before it sums with A–D.
 
 **Timing.** Dub starts with dotted eighths at 124 BPM. Pluck uses eighths and shorter envelopes. Bloom uses quarters, longer envelopes and more reverb. An optional clock at GATE IN 2 supplies one pulse per quarter note (60–250 BPM). The last valid interval holds when the clock stops. Both gate inputs are digital. The patch samples them once per audio block, so use pulses longer than a block (about 0.67 ms at 48 kHz and 32 frames).
 
-**Connecting an Etherwave Plus later.** Set Character first. Hold both buttons to switch to external mode, then turn C fully down. Send volume CV (0 to +10 V) to CV C and open its attenuator gradually. Character stays at the captured value. Send pitch CV (nominal −2.5 to +4.5 V) to the DC-coupled IN R. Only IN L enters the audio path. Pitch is for expression, with no tuning accuracy assumed. Unplug the two CVs and hold both buttons again to return to the virtual hands. Physical theremin testing is pending. See the [Moog guide](https://api.moogmusic.com/sites/default/files/2018-09/Etherwave_Plus_Manual_Full.pdf#page=5) and [OWL voltage input notes](https://www.openwarelab.org/Faust/).
+**Etherwave Plus.** Pitch CV (nominal −2.5 to +4.5 V) always goes to the DC-coupled IN R. It adds to the virtual pitch setting. Start with Shift + D at noon. Only IN L enters the audio path. For volume CV (0 to +10 V), choose any of CV A–D. Start the corresponding large knob low for headroom and open the small attenuator gradually. Move the cable to change the destination. Other compatible CV sources can use the remaining jacks. Physical theremin testing is pending. See the [Moog guide](https://api.moogmusic.com/sites/default/files/2018-09/Etherwave_Plus_Manual_Full.pdf#page=5) and [OWL voltage input notes](https://www.openwarelab.org/Faust/).
 
 ## USB connection
 
