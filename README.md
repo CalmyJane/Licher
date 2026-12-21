@@ -98,6 +98,10 @@ python tools/build.py patch
 
 This interrupts the current sound and replaces any unsaved RAM patch. The tool checks the patch header, sends `build/patch/Licher.bin` over MIDI, then checks the running patch name. Disconnecting USB is fine while rack power stays on. Changing patches or cycling power ends the test. A permanent installation requires saving to a patch slot.
 
+For a smaller RAM transfer on the 48 kHz Lich, run `python tools/build.py compact` before `--load-ram`. It builds the same ten effects and controls using the [OpenWare V13 program vector](compact/Bank.cpp) directly. It supports the Lich stereo 24-bit-in-32-bit audio format with up to 128 frames per block. The board used for development runs 32. Both builds write the same output path. Use `python tools/build.py patch` to return to the SDK version.
+
+The loader checks status after the SysEx packets and again after RUN. An “Invalid SysEx checksum” means the transfer failed. An “Invalid checksum” after the transfer was accepted means the device rejected the program during the copy into executable memory. A fresh RAM load can clear the latched error. Repeated failures warrant checking the hardware before attempting any persistent installation. See the [OpenWare upload code](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/FirmwareLoader.hpp) and [program copy check](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/PatchDefinition.hpp).
+
 The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device set to MIDI channel 2, for example.
 
 ## Development
@@ -108,7 +112,7 @@ The tool expects one OWL-LICH input/output pair. Use `--channel 2` for a device 
 - [LicherPatch.hpp](patch/LicherPatch.hpp) maps the OWL parameters and reads the discrete gate and switch inputs. Stock [Lich3 firmware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/Lich.cpp) combines each switch and gate. The patch reads the GPIO input registers separately on the Lich M4 and M7 only. On unknown hardware it falls back to the combined controls with Shift and clock disabled.
 - For external pitch the patch reads the factory input calibration. A zero multiplier would make the pitch constant. In that case it substitutes the [OpenWare nominal input values](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Inc/hardware.h) in RAM, leaving device settings untouched.
 
-The OWL2 patch binary ran on a Lich reporting Cortex-M7 and stock v22.5.0 at 48 kHz, with 32 frames per block. The board reported 6% CPU and 418,664 bytes of heap in an initial spot check. The older Cortex-M4 board has yet to be tested.
+The original Dub build ran on a Lich reporting Cortex-M7 and stock v22.5.0 at 48 kHz, with 32 frames per block. The older Cortex-M4 board has yet to be tested.
 
 Run native DSP tests with a C++17 compiler. From an x64 Visual Studio developer shell after building the patch, run
 

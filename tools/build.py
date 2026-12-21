@@ -77,8 +77,7 @@ def make(path, *args):
     subprocess.run(["make", "-j8", *args], cwd=path, check=True)
 
 
-def patch():
-    sdk = checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp")
+def sdk_patch(sdk):
     # This SDK writes PatchProgram.d but arm.mk still includes dependency
     # files via the old SOLO_OBJS name. Track edits to all patch headers.
     # Keep the RAM image small. Set the SDK's default CPPFLAGS through
@@ -87,7 +86,32 @@ def patch():
                     "LIBS=owl-dsp", "OWLMATH=no", "SOLO_OBJS=$(PATCH_OBJS)",
                     "LIBDIR=Libraries/lib/owl2-small", "owl2"], cwd=sdk, check=True,
                    env={**os.environ, "CPPFLAGS": "-Os -ffast-math -DNDEBUG"})
-    data = (sdk / "Build/owl2/patch.bin").read_bytes()
+    return (sdk / "Build/owl2/patch.bin").read_bytes()
+
+
+def compact_patch(sdk):
+    """48 kHz OpenWare V13 build using its program vector and one delay arena."""
+    src = sdk / "Source"
+    folder = ROOT / "build/compact"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "progname.s").write_text('.string "Licher"\n')
+    subprocess.run([
+        "arm-none-eabi-g++", "-std=c++17", "-Oz", "-ffast-math", "-fno-exceptions",
+        "-fno-rtti", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+        "-fdata-sections", "-ffunction-sections", "-mcpu=cortex-m4", "-mthumb",
+        "-mfloat-abi=hard", "-mfpu=fpv4-sp-d16", "-nostartfiles", "--specs=nano.specs",
+        "--specs=nosys.specs", "-Wl,--gc-sections", f"-I{src}", f"-I{ROOT / 'patch'}",
+        str(ROOT / "compact/Bank.cpp"), str(src / "startup.s"), f"-T{src / 'owl2.ld'}",
+        "-o", "bank.elf"
+    ], cwd=folder, check=True)
+    subprocess.run(["arm-none-eabi-objcopy", "-O", "binary", "bank.elf", "Licher.bin"],
+                   cwd=folder, check=True)
+    return (folder / "Licher.bin").read_bytes()
+
+
+def patch(compact=False):
+    sdk = checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp")
+    data = compact_patch(sdk) if compact else sdk_patch(sdk)
     validate_patch(data)
     PATCH.parent.mkdir(parents=True, exist_ok=True)
     PATCH.write_bytes(data)
@@ -116,7 +140,7 @@ def firmware():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["all", "patch", "firmware"], nargs="?", default="patch")
+    parser.add_argument("target", choices=["all", "patch", "compact", "firmware"], nargs="?", default="patch")
     args = parser.parse_args()
     LOCAL.mkdir(exist_ok=True)
     if sys.platform == "win32":
@@ -124,7 +148,7 @@ if __name__ == "__main__":
     for tool in ("git", "make", "arm-none-eabi-g++"):
         if not shutil.which(tool):
             sys.exit(f"Missing build tool: {tool}")
-    if args.target in ("all", "patch"):
-        patch()
+    if args.target in ("all", "patch", "compact"):
+        patch(compact=args.target == "compact")
     if args.target in ("all", "firmware"):
         firmware()
