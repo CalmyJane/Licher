@@ -42,6 +42,8 @@ Für den zusätzlichen Datenvergleich USB ohne erneuten Neustart anschließen un
 
 **Nur zum Ausprobieren** dient `tools/lich.py --load-ram`. Dieser Stand verschwindet beim Ausschalten. Die Meldung `Active patch: Licher` allein bestätigt keine dauerhafte Installation.
 
+**Wenn nach einem Neustart ein E blinkt**, lies mit `tools/lich.py` die genaue Meldung aus. Bei `Error 0x70 Preventing reset program from starting` hat der [Neustartschutz von OpenWare](TROUBLESHOOTING.md#restart-protection) den Start des Patches einmal übersprungen. Die Bank kann dabei vollständig erhalten sein. Wiederhole den Start ohne USB wie oben beschrieben und prüfe danach mit `--verify`. Kehrt der Fehler zurück, kläre die Ursache vor dem nächsten Auftritt.
+
 ## Verkabelung am Beispiel des East Beast
 
 | Von | Nach |
