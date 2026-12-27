@@ -6,7 +6,7 @@ Licher verbindet zehn Bass- und Effektpresets mit einer Hüllkurve und Filtermod
 
 ## Auf die Lich laden
 
-Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. Die Bank läuft im RAM. Die Werksfirmware und die gespeicherten Plätze bleiben erhalten.
+Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. **Für den Standalone-Betrieb speicherst du alle zehn Sounds zusammen auf Flash-Platz 1.** Die Werksfirmware bleibt erhalten.
 
 1. Lade [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) herunter. Entpacke die Datei und öffne PowerShell im Ordner mit `requirements.txt`. Bei einem Git-Klon oder dem automatischen GitHub-Quellarchiv musst du die Bank zuerst mit `python tools/build.py compact` bauen.
 2. Installiere Python 3.12 in der 64-Bit-Version. Richte die MIDI-Bibliothek einmalig ein.
@@ -22,13 +22,25 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tools/lich.py
 ```
 
-4. Wenn die Ausgabe mit `Firmware: Lich` beginnt und den aktuellen Patch nennt, kannst du die Bank laden. Das unterbricht den Ton und ersetzt den bisherigen ungespeicherten RAM-Patch.
+4. Prüfe, dass `Firmware: Lich v22.5.0` erscheint. Der nächste Befehl unterbricht den Ton und **schreibt auf Flash-Platz 1**. Das funktioniert bei nachweislich leerem 8-MiB-Speicher oder wenn dort bereits Licher liegt. Fremde Patches werden nicht überschrieben. Lass Rack und USB während des Vorgangs eingeschaltet und verbunden.
 
 ```powershell
-.\.venv\Scripts\python.exe tools/lich.py --load-ram
+.\.venv\Scripts\python.exe tools/lich.py --install
 ```
 
-Bei Erfolg erscheint `Active patch: Licher` und auf dem Modul die **1**. Du kannst USB jetzt abziehen. Nach dem Ausschalten oder einem Wechsel zu einem anderen OWL-Patch musst du die Bank erneut laden. Dafür reicht Schritt 4 mit angeschlossenem USB. Bei wiederholten Prüfsummenfehlern prüfe die [Hinweise zum Laden](TROUBLESHOOTING.md#loading).
+5. Warte auf `Verified flash slot 1` und `Active slot 1`. Der Loader liest die Bank vollständig zurück und vergleicht sie mit der lokalen Datei. Vor einem Update sichert er die bisherige Licher-Bank in `build/backups/`. Bei identischen Daten überspringt er den Schreibvorgang.
+
+## Vor dem Auftritt
+
+Abhöre leise stellen, Rack aus, USB-B abziehen, 30 Sekunden warten. Nur das Rack einschalten. Die **1** für Dub sollte erscheinen. Drehe PATCH ohne zu drücken auf 2 und 3 und prüfe Audio, Filter und Hüllkurve. [Platz 1 ist der werkseitige Startplatz](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=5). Hast du einen anderen Startplatz eingestellt, bleibt diese Einstellung erhalten. Siehe [Fehlersuche](TROUBLESHOOTING.md#loading).
+
+Für den zusätzlichen Datenvergleich USB ohne erneuten Neustart anschließen und folgenden Befehl ausführen. Er schreibt nichts.
+
+```powershell
+.\.venv\Scripts\python.exe tools/lich.py --verify
+```
+
+**Nur zum Ausprobieren** dient `tools/lich.py --load-ram`. Dieser Stand verschwindet beim Ausschalten. Die Meldung `Active patch: Licher` allein bestätigt keine dauerhafte Installation.
 
 ## Verkabelung am Beispiel des East Beast
 

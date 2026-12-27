@@ -42,6 +42,24 @@ def word(number):
     return encode(struct.pack(">I", number))
 
 
+def decode(data):
+    """Unpack an OpenWare SysEx payload, rejecting malformed groups."""
+    raw = bytearray()
+    for offset in range(0, len(data), 8):
+        mask = data[offset]
+        for bit, value in enumerate(data[offset+1:offset+8]):
+            raw.append(value | (((mask >> bit) & 1) << 7))
+    if encode(raw) != data:
+        raise ValueError("Invalid SysEx encoding")
+    return bytes(raw)
+
+
+def number(data):
+    if len(data) != 5:
+        raise ValueError("Expected a packed 32-bit word")
+    return int.from_bytes(decode(data), "big")
+
+
 def upload(data, chunk=210):
     # Source/FirmwareLoader.hpp expects a length, numbered chunks and CRC32.
     prefix = bytes.fromhex("F0 7D 52 10")

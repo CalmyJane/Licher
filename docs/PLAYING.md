@@ -21,7 +21,7 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 ## First bass line
 
 1. Leave IN R, GATE IN 2 and the four CV inputs empty. Give the East Beast some volume, use low-pass mode, lower the cutoff and add a little filter modulation.
-2. Set A and B to 9 o'clock, C to 10 and D to noon. [Load the RAM patch](../README.md#load-licher) if needed.
+2. Set A and B to 9 o'clock, C to 10 and D to noon. [Install Licher](../README.md#load-licher) if needed.
 3. Play a sequence of short notes. LED 1 should follow the gates. Slowly raise the TR-8S input level. If notes run together, shorten the gates and turn A down.
 4. With A and B low, set the length of the gaps between bass notes using C. Build with A, then B. Tap Button 2 on the downbeat. The effects fall away and the release returns to C. Tap again to restore the current settings.
 
@@ -76,6 +76,6 @@ Pitch CV (nominal −2.5 to +4.5 V) always goes to the DC-coupled IN R. It adds 
 
 ## USB ports
 
-USB-B carries MIDI between the Lich and the computer for loading and diagnostics. Power the module from the rack. After a successful load, the audio and panel work with USB disconnected until you change patches or turn off the rack.
+USB-B carries MIDI between the Lich and the computer for loading and diagnostics. Power the module from the rack. After installation, the audio and panel work with USB disconnected. A temporary RAM audition disappears on a power cycle or patch change.
 
 **USB-A** hosts USB MIDI devices such as a keyboard or controller. Stock Lich firmware stores patches and resources in onboard flash. A USB stick adds no storage. Supporting one would require USB mass storage and filesystem support in the firmware, with file access kept off the audio processing path. See the [Befaco manual, pages 3 and 8–9](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf) and [OpenWare USB host initialization](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/usb_host.c).

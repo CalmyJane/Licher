@@ -1,6 +1,6 @@
 # Legacy OWL2 experiment
 
-**For the ten Licher sounds, follow the [RAM patch instructions](../README.md#load-licher).** This directory is separate from the audio patch.
+**For the ten Licher sounds, follow the [patch installation instructions](../README.md#load-licher).** This directory is separate from the audio patch.
 
 **Do not install the OWL2 system image on a Cortex-M7 Lich.** The performance patch works on stock firmware. The separate firmware experiment only changes the version label on the original STM32F427 build.
 

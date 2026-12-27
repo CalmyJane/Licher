@@ -8,7 +8,7 @@ The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line.
 
 ## Load Licher
 
-**Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit inside one RAM patch. You can unplug USB after loading. Changing OWL patches or powering down ends the session.
+**Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit in one OWL patch. **For a standalone rig, install to flash and test a cold start.** A RAM test disappears when power is removed.
 
 1. Choose [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) from the [latest release](https://github.com/CalmyJane/Licher/releases/latest), extract it and open PowerShell in the folder containing `requirements.txt`. The ZIP includes the tested patch and its source. If you cloned the repo or picked GitHub's automatic source archive, [build once](docs/BUILD.md#build-from-source) first.
 2. Use 64-bit Python 3.12. Install the MIDI dependency once.
@@ -24,13 +24,25 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tools/lich.py
 ```
 
-4. Look for `Firmware: Lich` and the current patch. The next command **interrupts audio and replaces the unsaved RAM patch**. It leaves saved slots and system firmware untouched.
+4. Look for `Firmware: Lich v22.5.0`. Keep rack power and USB connected. The next command **interrupts audio and writes flash slot 1**. It accepts a confirmed empty 8 MiB store or an existing Licher bank in slot 1. It refuses to overwrite a different patch. The system firmware, bootloader and calibration settings stay unchanged.
 
 ```powershell
-.\.venv\Scripts\python.exe tools/lich.py --load-ram
+.\.venv\Scripts\python.exe tools/lich.py --install
 ```
 
-Expect `RAM transfer accepted` followed by `Active patch: Licher` and **1** on the module. If something goes wrong, start with [USB and checksum checks](docs/TROUBLESHOOTING.md#loading). No firmware update is needed.
+5. Wait for `Verified flash slot 1` and `Active slot 1`. The loader reads every byte back and compares it with your build. A different previous Licher bank is backed up under `build/backups/` before replacement. An identical bank skips the flash write.
+
+### Before a show
+
+Mute the monitor, power down the rack and unplug USB-B. Wait 30 seconds. Power up the rack **without USB**. The display should show **1** (Dub). Turn PATCH without pressing it, play notes and check the audio and CV returns. [Slot 1 is the factory startup slot](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=5). The installer keeps any custom startup settings. If another patch starts, see [startup troubleshooting](docs/TROUBLESHOOTING.md#loading).
+
+For an additional read-only check, reconnect USB without a second restart and run
+
+```powershell
+.\.venv\Scripts\python.exe tools/lich.py --verify
+```
+
+**Temporary audition only** — `tools/lich.py --load-ram` interrupts audio and replaces the unsaved RAM patch. It leaves saved slots untouched. Seeing `Active patch: Licher` alone does not establish that it will boot.
 
 ## First sound
 

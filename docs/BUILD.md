@@ -21,7 +21,7 @@ The first Windows build downloads [xPack Arm GCC and Make](https://github.com/xp
 
 | Command | Purpose |
 | --- | --- |
-| `python tools/build.py compact` | Tested 48 kHz RAM patch using the V13 program vector directly |
+| `python tools/build.py compact` | Tested 48 kHz bank for flash or RAM using the V13 program vector directly |
 | `python tools/build.py patch` | Alternate full SDK entry point. This is also the default when no target is specified |
 | `python -m unittest discover -s tests -v` | Validates the current binary, SysEx framing and simulated MIDI transfers. The optional firmware test skips when no firmware was built |
 
@@ -63,7 +63,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Ipatch examples/demo.cpp -o build/demo
 
 ## Make your first change
 
-To lengthen Dub's repeats, change its first value in `Performance::recipes` from `0.75f` to `1.00f`. This places the first repeat on a quarter note. In `modesAndClock()`, update the free-running delay expectation from `45.0f / 124` to `60.0f / 124` and the clocked expectation from `0.375f` to `0.5f`. Run the native tests, build compact, run the Python checks and load into RAM. One second is the delay buffer limit.
+To lengthen Dub's repeats, change its first value in `Performance::recipes` from `0.75f` to `1.00f`. This places the first repeat on a quarter note. In `modesAndClock()`, update the free-running delay expectation from `45.0f / 124` to `60.0f / 124` and the clocked expectation from `0.375f` to `0.5f`. Run the native tests, build compact and run the Python checks. You can audition with `--load-ram` before [installing and checking startup](../README.md#load-licher). One second is the delay buffer limit.
 
 To replace a sound, keep its digit and change its voice in [Voices.hpp](../patch/Voices.hpp). Keep the preset table and tests in sync. Allocate buffers during construction only. Clear effect history on preset switches, keep the direct bass centered and leave IN R out of the audio path.
 
@@ -80,6 +80,8 @@ To replace a sound, keep its digit and change its voice in [Voices.hpp](../patch
 ### Device test
 
 The 8,912-byte compact bass build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher BASS 1`, 12–13% CPU in Dub and 429,440 bytes of allocated audio buffers. USB messages on the preceding encoder build confirmed forward and reverse selection and wraparound. The older Cortex-M4 board has yet to be tested.
+
+The same binary was stored in user flash slot 1 and read back byte-for-byte. The [USB tool](../tools/lich.py) uses the [OpenWare MIDI handler](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/MidiHandler.cpp) for patch STORE and SEND. It compares all bytes, checks the transfer CRC and confirms the active slot and program memory use. The tool leaves startup settings intact. A [cold start without USB](../README.md#before-a-show) tests the saved startup selection separately.
 
 In the native tests, [bassSweep](../tests/dsp.cpp) measures the fundamental after folding stereo down to mono. With 45, 80 and 110 Hz sine waves at 0.125 amplitude, D at 72% and the default virtual hands, presets 1–9 retained at least 1.21 times the input fundamental with A and B at 12%, and 1.10 times with both at maximum. Clean stayed at unity. These are software measurements, independent of the East Beast and mixer levels.
 
