@@ -8,6 +8,8 @@ import zlib
 
 from owl import MOTION, PATCH, decode, number, ram_messages, upload, validate_patch, word
 
+MOTION_FIRMWARE = ("Lich v22.5.rc4", "Lich v22.5.0", "Lich v23.0.0")
+
 
 def port(names):
     matches = [i for i, name in enumerate(names)
@@ -137,6 +139,11 @@ def backup_patch(saved):
 def check_motion(read):
     # Motion allocates no heap. Require a live report from its audio loop.
     report = read(0x22)
+    if re.fullmatch(r"Sending \d{1,3}", report):
+        # SEND progress shares the message field with the 250 ms heartbeat.
+        # Wait for the next processing report without repeating the transfer.
+        time.sleep(0.30)
+        report = read(0x22)
     if not re.fullmatch(r"Motion M[47] preset [0-9] boot [0-9]{2}", report):
         raise ValueError(f"Motion did not confirm processing: {report}")
     print(report)
@@ -153,7 +160,7 @@ def persistent(midi_in, midi_out, channel, install, motion=False, slot=1, replac
     data = (MOTION if motion else PATCH).read_bytes()
     validate_patch(data, name)
     version = read(0x20)
-    if version != "Lich v22.5.0" and not (motion and version == "Lich v22.5.rc4"):
+    if version not in (MOTION_FIRMWARE if motion else ("Lich v22.5.0",)):
         raise ValueError(f"Unsupported firmware for {name.decode()}: {version}")
     read(0x24)
     check_audio(midi_in, midi_out, channel)
@@ -224,7 +231,7 @@ def interact(midi_in, midi_out, channel, load_ram, motion=False):
     expected = "LicherMotion" if motion else "Licher"
     if load_ram:
         if motion:
-            if version not in ("Lich v22.5.rc4", "Lich v22.5.0"):
+            if version not in MOTION_FIRMWARE:
                 raise ValueError("Unsupported Lich version for Motion")
             check_audio(midi_in, midi_out, channel)
         messages = list(ram_messages((MOTION if motion else PATCH).read_bytes(), expected.encode()))

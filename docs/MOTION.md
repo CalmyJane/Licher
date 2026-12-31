@@ -60,7 +60,9 @@ CLOCK OUT sendet laut [Handbuch, Abschnitte 10.5 bis 10.8](https://static1.squar
 
 ## Installation aus dem Quellcode
 
-Nur den Ziel-Lich über USB-B anschließen. Für [Werkzeuge und Python-Umgebung](../README.md#load-licher) siehe die Hauptanleitung. Motion nutzt einen eigenen Dateinamen und läuft als OWL-Patch. Der Loader unterstützt für Motion Lich v22.5.rc4 und v22.5.0 mit 48 kHz, 24 Bit und bis zu 128 Frames pro Block.
+Nur den Ziel-Lich über USB-B anschließen. Für [Werkzeuge und Python-Umgebung](../README.md#load-licher) siehe die Hauptanleitung. Motion nutzt einen eigenen Dateinamen und läuft als OWL-Patch. Der Loader akzeptiert für Motion Lich v22.5.rc4, v22.5.0 und [v23.0.0](https://github.com/RebelTechnology/OpenWare/releases/tag/v23.0.0) mit 48 kHz, 24 Bit und bis zu 128 Frames pro Block. Er aktualisiert die Systemfirmware nicht.
+
+Die Installation mit vollständigem Flash-Vergleich wurde auf einem Cortex-M4 unter v22.5.0 geprüft. Für v23.0.0 wurde das MIDI-Protokoll im Test simuliert. Die Freigabe dieser Versionskennung im Loader bestätigt keinen erfolgreichen Start dieser Firmware auf dem Modul.
 
 ```powershell
 python tools/build.py motion

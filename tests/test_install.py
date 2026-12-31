@@ -192,6 +192,33 @@ class InstallTests(unittest.TestCase):
                     lich.persistent(board, board, 1, False, True, 3)
             self.assertEqual(board.commands, [0x18] * 4)
 
+    def test_motion_v23_is_independent_of_bass(self):
+        board = Device()
+        board.version = b"Lich v23.0.0"
+        with self.assertRaises(ValueError):
+            lich.persistent(board, board, 1, True)
+        self.assertEqual(board.commands, [])
+        motion = self.local.with_name("LicherMotion.bin")
+        image = bytearray(self.data)
+        image[28:41] = b"LicherMotion\0"
+        motion.write_bytes(image)
+        with patch.object(lich, "MOTION", motion):
+            lich.persistent(board, board, 1, True, motion=True)
+            self.assertEqual(board.saved, image)
+            board.commands.clear()
+            lich.persistent(board, board, 1, False, motion=True)
+            self.assertEqual(board.commands, [0x18])
+            board.version = b"Lich v23.1.0"
+            with self.assertRaises(ValueError):
+                lich.persistent(board, board, 1, True, motion=True)
+            self.assertEqual(board.commands, [0x18])
+
+    def test_motion_waits_for_processing_after_send(self):
+        messages = iter(["Sending 100", "Motion M4 preset 5 boot 01"])
+        self.assertEqual(lich.check_motion(lambda cmd: next(messages)), 1)
+        with self.assertRaises(ValueError):
+            lich.check_motion(lambda cmd: "Sending 100")
+
     @unittest.skipUnless(owl.MOTION.exists(), "build Motion with python tools/build.py motion")
     def test_motion_image_is_separate(self):
         image = owl.MOTION.read_bytes()
