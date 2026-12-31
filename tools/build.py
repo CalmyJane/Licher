@@ -9,7 +9,7 @@ import sys
 import urllib.request
 import zipfile
 
-from owl import FIRMWARE, PATCH, ROOT, firmware_file, validate_patch
+from owl import FIRMWARE, MOTION, PATCH, ROOT, firmware_file, validate_patch
 
 LOCAL = ROOT / ".local"
 BUNDLED_SDK = ROOT / "vendor/OwlProgram"
@@ -90,36 +90,39 @@ def sdk_patch(sdk):
     return (sdk / "Build/owl2/patch.bin").read_bytes()
 
 
-def compact_patch(sdk):
-    """48 kHz OpenWare V13 build using its program vector and one delay arena."""
+def compact_patch(sdk, motion=False):
+    """48 kHz OpenWare V13 patch, independent of the system firmware."""
     src = sdk / "Source"
-    folder = ROOT / "build/compact"
+    name = MOTION.stem if motion else PATCH.stem
+    source = "Motion.cpp" if motion else "Bank.cpp"
+    folder = ROOT / ("build/motion" if motion else "build/compact")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "progname.s").write_text('.string "Licher"\n')
+    (folder / "progname.s").write_text(f'.string "{name}"\n')
     subprocess.run([
         "arm-none-eabi-g++", "-std=c++17", "-Oz", "-ffast-math", "-fno-exceptions",
         "-fno-rtti", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
         "-fdata-sections", "-ffunction-sections", "-mcpu=cortex-m4", "-mthumb",
         "-mfloat-abi=hard", "-mfpu=fpv4-sp-d16", "-nostartfiles", "--specs=nano.specs",
         "--specs=nosys.specs", "-Wl,--gc-sections", f"-I{src}", f"-I{ROOT / 'patch'}",
-        str(ROOT / "compact/Bank.cpp"), str(src / "startup.s"), f"-T{src / 'owl2.ld'}",
+        str(ROOT / "compact" / source), str(src / "startup.s"), f"-T{src / 'owl2.ld'}",
         "-o", "bank.elf"
     ], cwd=folder, check=True)
-    subprocess.run(["arm-none-eabi-objcopy", "-O", "binary", "bank.elf", "Licher.bin"],
+    subprocess.run(["arm-none-eabi-objcopy", "-O", "binary", "bank.elf", f"{name}.bin"],
                    cwd=folder, check=True)
-    return (folder / "Licher.bin").read_bytes()
+    return (folder / f"{name}.bin").read_bytes()
 
 
-def patch(compact=False):
+def patch(compact=False, motion=False):
     # Licher.zip ships the exact SDK sources used by the compact binary.
     # The full SDK build still needs the complete upstream checkout.
     sdk = (BUNDLED_SDK if compact and BUNDLED_SDK.is_dir()
            else checkout("OwlProgram", OWLPROGRAM, "Libraries/owl-dsp"))
-    data = compact_patch(sdk) if compact else sdk_patch(sdk)
-    validate_patch(data)
-    PATCH.parent.mkdir(parents=True, exist_ok=True)
-    PATCH.write_bytes(data)
-    print(f"{PATCH.relative_to(ROOT)} ({len(data)} bytes, RAM patch)", flush=True)
+    target = MOTION if motion else PATCH
+    data = compact_patch(sdk, motion) if compact else sdk_patch(sdk)
+    validate_patch(data, target.stem.encode())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    print(f"{target.relative_to(ROOT)} ({len(data)} bytes, RAM patch)", flush=True)
 
 
 def firmware():
@@ -144,20 +147,21 @@ def firmware():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["all", "patch", "compact", "firmware"], nargs="?", default="patch")
+    parser.add_argument("target", choices=["all", "patch", "compact", "motion", "firmware"], nargs="?", default="patch")
     args = parser.parse_args()
     LOCAL.mkdir(exist_ok=True)
     if sys.platform == "win32":
         windows_tools()
     tools = ["arm-none-eabi-g++", "arm-none-eabi-objcopy"]
-    if args.target != "compact" or not BUNDLED_SDK.is_dir():
+    compact = args.target in ("compact", "motion")
+    if not compact or not BUNDLED_SDK.is_dir():
         tools.append("git")
-    if args.target != "compact":
+    if not compact:
         tools.append("make")
     for tool in tools:
         if not shutil.which(tool):
             sys.exit(f"Missing build tool: {tool}")
-    if args.target in ("all", "patch", "compact"):
-        patch(compact=args.target == "compact")
+    if compact or args.target in ("all", "patch"):
+        patch(compact=compact, motion=args.target == "motion")
     if args.target in ("all", "firmware"):
         firmware()

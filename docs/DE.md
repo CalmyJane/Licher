@@ -4,6 +4,8 @@
 
 Licher verbindet zehn Bass- und Effektpresets mit einer Hüllkurve und Filtermodulation. Ein Dreh am oberen PATCH-Rad wechselt den Sound. Zum Spielen brauchst du weder Rechner noch Theremin.
 
+Für einen zweiten Lich gibt es [Licher Motion](MOTION.md) mit zwei Theremin-Kanälen, Groove-Sequencer und LFO. Bei Motion geben beide Audioausgänge Steuerspannungen aus.
+
 ## Auf die Lich laden
 
 Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. **Für den Standalone-Betrieb speicherst du alle zehn Sounds zusammen auf Flash-Platz 1.** Die Werksfirmware bleibt erhalten.

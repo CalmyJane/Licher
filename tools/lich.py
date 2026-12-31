@@ -6,7 +6,7 @@ import re
 import time
 import zlib
 
-from owl import PATCH, decode, number, ram_messages, upload, validate_patch, word
+from owl import MOTION, PATCH, decode, number, ram_messages, upload, validate_patch, word
 
 
 def port(names):
@@ -83,12 +83,12 @@ def check_audio(midi_in, midi_out, channel):
     raise TimeoutError("Could not confirm Lich audio settings.")
 
 
-def read_slot_one(midi_in, midi_out, record):
-    """OpenWare v22.5.0 SEND returns the actual bytes as numbered upload packets."""
+def read_slot(midi_in, midi_out, slot, record):
+    """OpenWare SEND returns actual bytes as numbered upload packets."""
     name, size, crc = record
-    if name != b"Licher" or not 52 <= size <= 144 * 1024:
-        raise ValueError("Slot 1 is not a recognized Licher patch. Leaving it unchanged.")
-    midi_out.send_message(list(b"\xf0\x7d\x52\x18" + word(1) + b"\xf7"))
+    if not 1 <= slot <= 39 or not name or not 52 <= size <= 144 * 1024:
+        raise ValueError("Expected an occupied user patch slot.")
+    midi_out.send_message(list(b"\xf0\x7d\x52\x18" + word(slot) + b"\xf7"))
     raw = bytearray()
     index = 0
     for kind, payload in replies(midi_in, timeout=8):
@@ -107,66 +107,104 @@ def read_slot_one(midi_in, midi_out, record):
         else:
             if number(block) != crc or zlib.crc32(raw) != crc:
                 raise ValueError("Flash readback checksum mismatch")
-            validate_patch(raw)
+            if raw[:4] != b"\xde\xc0\xda\xda" or raw[28:43].split(b"\0", 1)[0] != name[:15]:
+                raise ValueError("Flash patch header mismatch")
             return bytes(raw)
         index += 1
     raise TimeoutError("Incomplete flash readback")
 
 
-def persistent(midi_in, midi_out, channel, install):
+def read_slot_one(midi_in, midi_out, record):
+    if record[0] != b"Licher":
+        raise ValueError("Slot 1 is not a recognized Licher patch. Leaving it unchanged.")
+    data = read_slot(midi_in, midi_out, 1, record)
+    validate_patch(data)
+    return data
+
+
+def backup_patch(saved):
+    digest = hashlib.sha256(saved).hexdigest()
+    backup = PATCH.parent.parent / "backups" / (digest + ".bin")
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    if not backup.exists():
+        backup.write_bytes(saved)
+    if backup.read_bytes() != saved:
+        raise ValueError("Could not verify previous bank backup")
+    print("Previous bank backed up to", backup)
+    return digest
+
+
+def check_motion(read):
+    # Motion allocates no heap. Require a live report from its audio loop.
+    report = read(0x22)
+    if not re.fullmatch(r"Motion M[47] preset [0-9] boot [0-9]{2}", report):
+        raise ValueError(f"Motion did not confirm processing: {report}")
+    print(report)
+    return int(report[-2:])
+
+
+def persistent(midi_in, midi_out, channel, install, motion=False, slot=1, replace=None):
     def read(command):
         return request(midi_in, midi_out, command, channel)
 
-    data = PATCH.read_bytes()
-    validate_patch(data)
-    if read(0x20) != "Lich v22.5.0":
-        raise ValueError("Slot installation and verification require Lich v22.5.0.")
+    if not 1 <= slot <= 39 or (not motion and (slot != 1 or replace is not None)):
+        raise ValueError("Custom user slots and explicit replacements require Motion.")
+    name = b"LicherMotion" if motion else b"Licher"
+    data = (MOTION if motion else PATCH).read_bytes()
+    validate_patch(data, name)
+    version = read(0x20)
+    if version != "Lich v22.5.0" and not (motion and version == "Lich v22.5.rc4"):
+        raise ValueError(f"Unsupported firmware for {name.decode()}: {version}")
     read(0x24)
     check_audio(midi_in, midi_out, channel)
     records, active = slots(midi_in, midi_out, channel)
-    saved = read_slot_one(midi_in, midi_out, records[1]) if 1 in records else None
+    saved = None
+    if slot in records:
+        if motion:
+            saved = read_slot(midi_in, midi_out, slot, records[slot])
+            if records[slot][0] != name and replace != hashlib.sha256(saved).hexdigest():
+                raise ValueError(f"Slot {slot} contains another patch. Use --backup before replacing it.")
+        else:
+            saved = read_slot_one(midi_in, midi_out, records[1])
     if saved != data:
         if not install:
-            raise ValueError("Slot 1 is empty or differs from the local bank.")
+            raise ValueError(f"Slot {slot} is empty or differs from the local bank.")
         if saved is None:
             # A missing MIDI reply must never be treated as permission to overwrite.
-            if len(records) != 1 or read(0x23) != "Storage 0/8388608":
+            if replace is not None or len(records) != 1 or read(0x23) != "Storage 0/8388608":
                 raise ValueError("Cannot confirm empty storage. No patch written.")
         else:
-            backup = PATCH.parent.parent / "backups" / (hashlib.sha256(saved).hexdigest() + ".bin")
-            backup.parent.mkdir(parents=True, exist_ok=True)
-            backup.write_bytes(saved)
-            if backup.read_bytes() != saved:
-                raise ValueError("Could not verify previous bank backup")
-            print("Previous bank backed up to", backup)
-        print("Uploading Licher. Keep rack power and USB connected.", flush=True)
+            backup_patch(saved)
+        print(f"Uploading {name.decode()}. Keep rack power and USB connected.", flush=True)
         for message in upload(data, chunk=196):
             midi_out.send_message(list(message))
             time.sleep(0.008)
         read(0x24)  # No STORE if the transfer failed.
-        # STORE user patch 1. Never send FLASH, ERASE or a settings write.
-        midi_out.send_message(list(b"\xf0\x7d\x52\x11" + word(1) + b"\xf7"))
+        # STORE a user patch only. Never send FLASH, ERASE or a settings write.
+        midi_out.send_message(list(b"\xf0\x7d\x52\x11" + word(slot) + b"\xf7"))
         time.sleep(1.3)
         read(0x24)
         records, active = slots(midi_in, midi_out, channel)
-        if 1 not in records or read_slot_one(midi_in, midi_out, records[1]) != data:
+        if slot not in records or read_slot(midi_in, midi_out, slot, records[slot]) != data:
             raise ValueError("Stored patch does not match local bank. Check before use.")
-    elif install and active != 1:
+    elif install and active != slot:
         # The right file is saved, but another program (possibly RAM) is running.
-        midi_out.send_message([0xC0 | (channel - 1), 1])
+        midi_out.send_message([0xC0 | (channel - 1), slot])
         time.sleep(0.5)
         records, active = slots(midi_in, midi_out, channel)
     status = read(0x24)
-    if active != 1 or records[0][:2] != (b"Licher", len(data)) or not re.search(
-            r"Memory: [1-9]\d*", status):
-        raise ValueError("Flash matches, but slot 1 is not confirmed running.")
-    print(f"Verified flash slot 1: Licher, {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}")
-    print("Active slot 1:", status)
+    if (active != slot or records[0][:2] != (name, len(data)) or
+            (not motion and not re.search(r"Memory: [1-9]\d*", status))):
+        raise ValueError(f"Flash matches, but slot {slot} is not confirmed running.")
+    if motion and check_motion(read) != slot:
+        raise ValueError(f"Slot {slot} runs but does not match the saved startup selection.")
+    print(f"Verified flash slot {slot}: {name.decode()}, {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}")
+    print(f"Active slot {slot}:", status)
     if install:
         print("Check startup with a power cycle without USB before performing.")
 
 
-def interact(midi_in, midi_out, channel, load_ram):
+def interact(midi_in, midi_out, channel, load_ram, motion=False):
     def read(command):
         return request(midi_in, midi_out, command, channel)
 
@@ -183,8 +221,13 @@ def interact(midi_in, midi_out, channel, load_ram):
                 "Error 0x60 Invalid SysEx checksum", "Error 0x60 Invalid checksum"):
             raise
         print("Starting a fresh RAM transfer after", error)
+    expected = "LicherMotion" if motion else "Licher"
     if load_ram:
-        messages = list(ram_messages(PATCH.read_bytes()))
+        if motion:
+            if version not in ("Lich v22.5.rc4", "Lich v22.5.0"):
+                raise ValueError("Unsupported Lich version for Motion")
+            check_audio(midi_in, midi_out, channel)
+        messages = list(ram_messages((MOTION if motion else PATCH).read_bytes(), expected.encode()))
         for message in messages[:-1]:
             midi_out.send_message(list(message))
             time.sleep(0.008)
@@ -197,8 +240,10 @@ def interact(midi_in, midi_out, channel, load_ram):
         print("After RUN:", read(0x24))
     name = read(0x01)
     print("Active patch:", name)
-    if load_ram and name != "Licher":
-        raise ValueError("Device did not confirm Licher as the running patch.")
+    if load_ram and name != expected:
+        raise ValueError(f"Device did not confirm {expected} as the running patch.")
+    if motion and name == expected:
+        check_motion(read)
 
 
 def main():
@@ -206,13 +251,21 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", type=int, choices=range(1, 17), default=1)
+    parser.add_argument("--motion", action="store_true", help="use the separate Motion CV patch")
+    parser.add_argument("--slot", type=int, choices=range(1, 40), default=1, metavar="N",
+                        help="Motion user slot, normally the stored startup slot")
+    parser.add_argument("--replace", metavar="SHA256",
+                        help="replace only this exact previous patch with Motion")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--backup", action="store_true", help="read and back up the selected user slot")
     mode.add_argument("--load-ram", action="store_true", help="temporary test only")
     mode.add_argument("--install", action="store_true",
-                      help="store and verify Licher in flash slot 1 (empty device or Licher update)")
+                      help="store and verify a patch in flash")
     mode.add_argument("--verify", action="store_true",
-                      help="read back flash slot 1 and check it is running, without writing")
+                      help="read back flash and check the selected patch is running")
     args = parser.parse_args()
+    if args.replace and not (args.motion and args.install):
+        parser.error("--replace requires --motion --install")
     midi_in, midi_out = rtmidi.MidiIn(), rtmidi.MidiOut()
     try:
         source = port(midi_in.get_ports())
@@ -220,10 +273,17 @@ def main():
         midi_in.ignore_types(sysex=False)
         midi_in.open_port(source)
         midi_out.open_port(destination)
-        if args.install or args.verify:
-            persistent(midi_in, midi_out, args.channel, args.install)
+        if args.backup:
+            records, active = slots(midi_in, midi_out, args.channel)
+            if args.slot not in records:
+                raise ValueError("Slot is empty or unknown")
+            print("Active slot:", active, "Selected:", args.slot, records[args.slot][0])
+            print("SHA-256:", backup_patch(read_slot(midi_in, midi_out, args.slot, records[args.slot])))
+        elif args.install or args.verify:
+            persistent(midi_in, midi_out, args.channel, args.install, args.motion,
+                       args.slot, args.replace)
         else:
-            interact(midi_in, midi_out, args.channel, args.load_ram)
+            interact(midi_in, midi_out, args.channel, args.load_ram, args.motion)
     except (OSError, ValueError, rtmidi.RtMidiError) as error:
         raise SystemExit(str(error)) from error
     finally:

@@ -6,6 +6,8 @@
 
 The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line. Each digit gets six seconds, starting at **0**. Listen for the build and the Drop four seconds into each section. The [demo source](examples/demo.cpp) runs without hardware.
 
+**Using a second Lich?** [Licher Motion](docs/MOTION.md) maps two theremin antennas to CV and supplies a clocked groove and an independent LFO. This optional patch uses both audio outputs for control voltages. Disconnect them from the audio chain before loading it.
+
 ## Load Licher
 
 **Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit in one OWL patch. **For a standalone rig, install to flash and test a cold start.** A RAM test disappears when power is removed.

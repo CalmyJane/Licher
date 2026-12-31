@@ -18,6 +18,8 @@ class Device:
         self.saved = saved
         self.active = int(saved is not None)
         self.name = b"Licher"
+        self.slot = 1
+        self.report = b"Motion M4 preset 0 boot 01"
         self.storage = b"Storage 0/8388608"
         self.version = b"Lich v22.5.0"
         self.status = b"CPU: 13% Memory: 429440"
@@ -47,7 +49,7 @@ class Device:
                 else:
                     entry = self.name + b"\0" + owl.word(len(self.saved))
                     self.reply(1, b"\0" + entry + owl.word(0))
-                    self.reply(1, b"\1" + entry + owl.word(zlib.crc32(self.saved)))
+                    self.reply(1, bytes([self.slot]) + entry + owl.word(zlib.crc32(self.saved)))
                 self.queue.append(bytes([0xC0, self.active]))
             elif cmd == 3:
                 for setting in (self.rate, b"BD18", b"BS20"):
@@ -55,7 +57,8 @@ class Device:
             elif cmd == 0x24 and self.pending and self.bad_upload:
                 self.reply(0x30, b"Error 0x60 Invalid SysEx checksum")
             else:
-                self.reply(cmd, {0x20: self.version, 0x23: self.storage, 0x24: self.status}[cmd])
+                self.reply(cmd, {0x20: self.version, 0x22: self.report,
+                                 0x23: self.storage, 0x24: self.status}[cmd])
             return
         if packet[:3] != b"\xf0\x7d\x52" or packet[-1] != 0xF7:
             raise AssertionError("Unexpected MIDI command")
@@ -68,13 +71,14 @@ class Device:
                 self.pending.extend(owl.decode(packet[9:-1]))
             elif packet[9:-1] != owl.word(zlib.crc32(self.pending)):
                 raise AssertionError("Bad transfer CRC")
-        elif packet[4:-1] != b"\0\0\0\0\1":
-            raise AssertionError("Expected slot 1 only")
+        elif packet[4:-1] != owl.word(self.slot):
+            raise AssertionError("Unexpected patch slot")
         elif cmd == 0x11:
             if self.bad_store:
                 self.pending[-1] ^= 1
             self.saved = bytes(self.pending)
-            self.active = 1
+            self.name = self.saved[28:43].split(b"\0")[0]
+            self.active = self.slot
         elif cmd == 0x18:
             for msg in owl.upload(self.saved, chunk=203):
                 self.reply(0x10, msg[4:-1])
@@ -152,6 +156,52 @@ class InstallTests(unittest.TestCase):
                 lich.persistent(board, board, 1, False)
             self.assertFalse(set(board.commands) - {0x18})
         self.assertEqual(ram.active, 0)
+
+    def test_motion_requires_exact_backup_and_live_report(self):
+        # A foreign factory patch may have a longer name than the MIDI listing.
+        old = bytearray(self.data)
+        old[28:48] = b"Example factory FX".ljust(20, b"\0")
+        board = Device(bytes(old))
+        board.name = bytes(old[28:43])
+        board.active = board.slot = 3
+        board.version = b"Lich v22.5.rc4"
+        board.status = b"CPU: 5% Memory: 0"
+        board.report = b"Motion M4 preset 0 boot 03"
+        motion = self.local.with_name("LicherMotion.bin")
+        data = bytearray(self.data)
+        data[28:41] = b"LicherMotion\0"
+        motion.write_bytes(data)
+        digest = hashlib.sha256(old).hexdigest()
+        with patch.object(lich, "MOTION", motion):
+            for wrong in (None, "0" * 64):
+                with self.assertRaises(ValueError):
+                    lich.persistent(board, board, 1, True, True, 3, wrong)
+            for slot in (0, 40, 254, 255):
+                with self.assertRaises(ValueError):
+                    lich.persistent(board, board, 1, True, True, slot, digest)
+            self.assertEqual(board.commands, [0x18, 0x18])
+            lich.persistent(board, board, 1, True, True, 3, digest)
+            self.assertEqual((self.local.parent.parent / "backups" / (digest + ".bin")).read_bytes(), old)
+            self.assertEqual(board.saved, data)
+            board.commands.clear()
+            lich.persistent(board, board, 1, True, True, 3)
+            lich.persistent(board, board, 1, False, True, 3)
+            for bad in (b"unrelated", b"Motion M4 preset 0 boot 01"):
+                board.report = bad
+                with self.assertRaises(ValueError):
+                    lich.persistent(board, board, 1, False, True, 3)
+            self.assertEqual(board.commands, [0x18] * 4)
+
+    @unittest.skipUnless(owl.MOTION.exists(), "build Motion with python tools/build.py motion")
+    def test_motion_image_is_separate(self):
+        image = owl.MOTION.read_bytes()
+        owl.validate_patch(image, b"LicherMotion")
+        for label in (b"Variation", b"Pattern", b"Rate", b"Shape", b"Pitch>", b"Volume>"):
+            self.assertIn(label + b"\0", image)
+        with self.assertRaises(ValueError):
+            owl.validate_patch(image)
+        with self.assertRaises(ValueError):
+            owl.validate_patch(self.data, b"LicherMotion")
 
     def test_reject_out_of_sequence_and_malformed_replies(self):
         board = Device(self.data)

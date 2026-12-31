@@ -6,17 +6,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PATCH = ROOT / "build/patch/Licher.bin"
+MOTION = ROOT / "build/patch/LicherMotion.bin"
 FIRMWARE = ROOT / "build/firmware/Licher-Lich-OWL2.syx"
 
 
-def validate_patch(data):
+def validate_patch(data, name=b"Licher"):
     if not 52 <= len(data) <= 144 * 1024:
         raise ValueError("Invalid OWL2 patch size")
     magic, start, end, entry = struct.unpack_from("<4I", data)
     if (magic != 0xDADAC0DE or start != 0x2000C000 or end - start != len(data)
             or not start < entry < end or not entry & 1
-            or data[28:35] != b"Licher\0"):
-        raise ValueError("Expected the Licher OWL2 RAM patch")
+            or data[28:52].split(b"\0", 1)[0] != name):
+        raise ValueError(f"Expected the {name.decode()} OWL2 RAM patch")
 
 
 def validate_firmware(data):
@@ -71,8 +72,8 @@ def upload(data, chunk=210):
     yield prefix + word(index) + word(zlib.crc32(data)) + b"\xf7"
 
 
-def ram_messages(data):
-    validate_patch(data)
+def ram_messages(data, name=b"Licher"):
+    validate_patch(data, name)
     # 196 bytes aligns each RAM packet to both a 7-byte SysEx group and
     # a 32-bit word. Leave offline system-firmware packaging unchanged.
     yield from upload(data, chunk=196)

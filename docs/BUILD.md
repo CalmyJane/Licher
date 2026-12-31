@@ -22,10 +22,11 @@ The first Windows build downloads [xPack Arm GCC and Make](https://github.com/xp
 | Command | Purpose |
 | --- | --- |
 | `python tools/build.py compact` | Tested 48 kHz bank for flash or RAM using the V13 program vector directly |
+| `python tools/build.py motion` | Independent [CV processor](MOTION.md) for a second Lich, saved to `build/patch/LicherMotion.bin` |
 | `python tools/build.py patch` | Alternate full SDK entry point. This is also the default when no target is specified |
 | `python -m unittest discover -s tests -v` | Validates the current binary, SysEx framing and simulated MIDI transfers. The optional firmware test skips when no firmware was built |
 
-Both targets replace the same binary. Run the compact target last for the tested configuration. The optional [old-board firmware experiment](../firmware/README.md) is unrelated to playing the bank. Never send that system image to a Cortex-M7.
+The patch and compact targets replace the same bass binary. Run the compact target last for the tested configuration. Motion has its own output. The optional [old-board firmware experiment](../firmware/README.md) is unrelated to playing the bank. Never send that system image to a Cortex-M7.
 
 ## Run the audio tests
 
@@ -34,6 +35,8 @@ From an x64 Visual Studio developer shell after building the patch, run
 ```powershell
 cl.exe /nologo /std:c++17 /EHsc /O2 /W4 /Ipatch tests\dsp.cpp /Fo:build\dsp.obj /Fe:build\dsp.exe
 .\build\dsp.exe
+cl.exe /nologo /std:c++17 /EHsc /O2 /W4 /Ipatch tests\motion.cpp /Fo:build\motion.obj /Fe:build\motion.exe
+.\build\motion.exe
 ```
 
 With a native GCC C++17 compiler and an existing `build` directory, the equivalent is
@@ -41,6 +44,8 @@ With a native GCC C++17 compiler and an existing `build` directory, the equivale
 ```sh
 g++ -std=c++17 -O2 -Wall -Wextra -Ipatch tests/dsp.cpp -o build/dsp
 ./build/dsp
+g++ -std=c++17 -O2 -Wall -Wextra -Ipatch tests/motion.cpp -o build/motion-test
+./build/motion-test
 ```
 
 Keep assertions enabled. [dsp.cpp](../tests/dsp.cpp) exercises all ten sounds, gate timing, pickup, release, encoder bounce and wraparound, segment writes, pitch isolation, clock, sub-octave frequency, mono bass, Drop, transitions and stress at three sample rates. The host DSP tests do not establish device compatibility at those rates.
