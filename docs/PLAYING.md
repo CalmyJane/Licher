@@ -43,7 +43,7 @@ All ten sounds live inside one OWL patch. **Turn PATCH without pressing it.** Th
 
 ## Preset and CV map
 
-The [Lich panel](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=4) sums each large knob with its attenuated CV input. C and D reach their full effect at half scale (nominal 5 V). Keep both large knobs fully down when using **Motion OUT L → C** and **OUT R → D**. Open the small C knob first. Keep A and the synth cutoff low enough for the accents to open the filter. The total filter command is capped at about 5 V. Raise the small D knob gradually. At 0 V the VCA follows the original envelope, at 5 V it receives 15% of that envelope. D never opens a silent VCA.
+The [Lich panel](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=4) sums each large knob with its attenuated CV input. C and D reach their full effect at half scale (nominal 5 V). Choose Motion preset 2 for groove and LFO. Keep both large knobs fully down when using **Motion OUT L → C** and **OUT R → D**. Open the small C knob first. Keep A and the synth cutoff low enough for the accents to open the filter. The total filter command is capped at about 5 V. Raise the small D knob gradually. At 0 V the VCA follows the original envelope, at 5 V it receives 15% of that envelope. D never opens a silent VCA.
 
 **Shift + C sets the release after the gate closes.** At minimum, one quarter, noon, three quarters and maximum, the base times are about 35, 59, 225, 676 and 1,555 ms respectively (to roughly −43 dB). A adds time progressively, from up to 320 ms on Pluck to 1.65 s on Bloom. During Drop the extra time is zero. Use short gates to hear release clearly. If CV OUT 2 is patched to ENV IN, move it to VCA MOD to hear Licher's envelope directly.
 

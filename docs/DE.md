@@ -4,7 +4,7 @@
 
 Licher verbindet zehn Bass- und Effektpresets mit einer Hüllkurve und Filtermodulation. Ein Dreh am oberen PATCH-Rad wechselt den Sound. Zum Spielen brauchst du weder Rechner noch Theremin.
 
-Für einen zweiten Lich gibt es [Licher Motion](MOTION.md) mit zwei Theremin-Kanälen, Groove-Sequencer und LFO. Bei Motion geben beide Audioausgänge Steuerspannungen aus.
+Für einen zweiten Lich gibt es [Licher Motion](MOTION.md) mit zwei Theremin-Loopern und zehn Kombinationen aus Grooves, LFOs, Zufall und festen Spannungen. Startpreset 2 liefert Groove links und LFO rechts. Bei Motion geben beide Audioausgänge Steuerspannungen aus.
 
 ## Auf die Lich laden
 

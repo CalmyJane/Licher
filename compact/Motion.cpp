@@ -43,10 +43,10 @@ int main() {
   };
 
   pv->registerPatch("LicherMotion", 2, 2);
-  pv->registerPatchParameter(PARAMETER_A, "Variation");
-  pv->registerPatchParameter(PARAMETER_B, "Pattern");
-  pv->registerPatchParameter(PARAMETER_C, "Rate");
-  pv->registerPatchParameter(PARAMETER_D, "Shape");
+  pv->registerPatchParameter(PARAMETER_A, "L Control 1");
+  pv->registerPatchParameter(PARAMETER_B, "L Control 2");
+  pv->registerPatchParameter(PARAMETER_C, "R Control 1");
+  pv->registerPatchParameter(PARAMETER_D, "R Control 2");
   pv->registerPatchParameter(PARAMETER_F, "Pitch>");
   pv->registerPatchParameter(PARAMETER_G, "Volume>");
   int32_t io = 0, is = 0, oo = 0, os = 0;
@@ -64,7 +64,9 @@ int main() {
   };
   auto knob = [pv](int i) { return motion::clip(pv->parameters[i] / 4095.f); };
 
-  motion::Motion panel;
+  // Keep the 32 KiB of volatile CV recordings off the audio task stack.
+  static motion::Tape tapes[2];
+  motion::Motion panel(tapes);
   licher::Encoder encoder;
   float left = toSample(0), right = toSample(0);
   static char status[] = "Motion M4 preset 0 boot 00";
@@ -87,13 +89,15 @@ int main() {
     pv->setPatchParameter(PARAMETER_G, int16_t(out.volume * 4095.f + 0.5f));
     pv->setButton(BUTTON_A, out.ledA, 0);
     pv->setButton(BUTTON_B, out.ledB, 0);
-    licher::Digit::encode(static_cast<licher::Preset>(out.digit)).show(gpio);
+    const auto digit = out.blank ? licher::Digit::fromSegments(0)
+                                 : licher::Digit::encode(static_cast<licher::Preset>(out.digit));
+    digit.show(gpio);
     if ((report -= frames) <= 0) {
       status[17] = '0' + panel.preset;
       pv->message = status;
       report = 12000;
     }
-    const float endL = toSample(out.grooveVolts), endR = toSample(out.lfoVolts);
+    const float endL = toSample(out.leftVolts), endR = toSample(out.rightVolts);
     const float dl = (endL - left) / frames, dr = (endR - right) / frames;
     for (int i = 0; i < frames; ++i) {
       pv->audio_output[2*i] = output(left + (i + 1) * dl);

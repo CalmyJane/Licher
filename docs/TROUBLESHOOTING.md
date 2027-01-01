@@ -43,7 +43,7 @@ Before replacing a different Licher bank, `--install` saves its verified binary 
 | Symptom | Next check |
 | --- | --- |
 | Silence | Turn PATCH to 0. Check the synth on IN L, both output cables, the mixer and the external VCA. IN R is ignored. Turn D fully down. |
-| Groove is weak or missing | Turn off Drop. Patch Motion OUT L to C and CV OUT 1 of the bass bank to FILTER MOD. Keep the big C knob fully left, lower A and the synth cutoff, then open the small C attenuator and the synth's filter modulation depth. Check Motion LED 2 for clock. Earlier banks used C for release. |
+| Groove is weak or missing | Turn off Drop. Patch Motion OUT L to C and CV OUT 1 of the bass bank to FILTER MOD. Keep the big C knob fully left, lower A and the synth cutoff, then open the small C attenuator and the synth's filter modulation depth. Select Motion preset 2. Check LED 2 for clock while the volume hand is live. Earlier banks used C for release. |
 | VCA stays low | Turn the big D knob fully down. Bring the small D attenuator up slowly. Half scale already gives maximum reduction. Check that CV OUT 2 goes to VCA MOD. |
 | Release seems inactive | Use short gates on Gate In 1. Turn A down and close the small C attenuator. Hold Button 1 and sweep C through its previous setting. A held gate cannot enter release. |
 | B sounds dry | Check whether LED 2 is lit. Tap Button 2 to exit Drop and select a preset other than 0. |

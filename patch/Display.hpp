@@ -13,7 +13,9 @@ struct Digit {
     return 1u << (pin + ((pattern & (1u << segment)) ? 16 : 0));
   }
   static constexpr Digit encode(Preset p) {
-    const uint8_t bits = segments(p);
+    return fromSegments(segments(p));
+  }
+  static constexpr Digit fromSegments(uint8_t bits) {
     return {bit(bits, 3, 8), bit(bits, 5, 8),
             bit(bits, 0, 6) | bit(bits, 1, 8) | bit(bits, 2, 9),
             bit(bits, 6, 9), bit(bits, 4, 9)};

@@ -235,7 +235,7 @@ class InstallTests(unittest.TestCase):
     def test_motion_image_is_separate(self):
         image = owl.MOTION.read_bytes()
         owl.validate_patch(image, b"LicherMotion")
-        for label in (b"Variation", b"Pattern", b"Rate", b"Shape", b"Pitch>", b"Volume>"):
+        for label in (b"L Control 1", b"L Control 2", b"R Control 1", b"R Control 2", b"Pitch>", b"Volume>"):
             self.assertIn(label + b"\0", image)
         with self.assertRaises(ValueError):
             owl.validate_patch(image)

@@ -11,50 +11,69 @@ Motion ist ein eigenständiger OWL-Patch für einen zweiten Befaco Lich. Die Bas
 | East Beast CLOCK OUT | Motion GATE IN 1 | Ein Impuls pro Schritt |
 | Motion CV OUT 1 | Licher A | Pitch-Hand steuert Energy |
 | Motion CV OUT 2 | Licher B | Volume-Hand steuert Effektanteil |
-| Motion OUT L | Licher C | Groove öffnet das Filter auch bei gehaltenen Noten, nominal 0–5 V |
-| Motion OUT R | Licher D | Freier LFO senkt die VCA-Hüllkurve rhythmisch ab, nominal 0–5 V |
+| Motion OUT L | Licher C | A/B steuern das Filter, in Preset 2 per Groove, nominal 0–5 V |
+| Motion OUT R | Licher D | C/D senken die VCA-Hüllkurve ab, in Preset 2 per LFO, nominal 0–5 V |
 
 Am ersten Lich bleiben East Beast MAIN OUT auf IN L, das Notengate auf GATE IN 1 und die Rückwege zu FILTER MOD und VCA MOD bestehen. IN R wird ignoriert. Für diese Belegung brauchst du die [Bassbank mit Groove und Duck](DE.md#vom-bass-zum-drop). In älteren Versionen ändert C nur die Ausklingzeit.
 
-**Erster Test mit beiden Lichs** – Stelle an Lich 1 die großen Regler C und D ganz nach links, A niedrig und Drop aus. Schließe zunächst beide kleinen Abschwächer. Halte einen Ton, wähle am East Beast einen tiefen Cutoff und öffne FILTER MOD etwas. Drehe zuerst den kleinen C-Regler auf und mische danach D dazu. Bei 5 V ist die maximale Modulation erreicht. Hohe Grundwerte von A oder C lassen dem Filter weniger Platz für Akzente.
+**Erster Test mit beiden Lichs** – Wähle an Lich 2 die **2**. Stelle an Lich 1 die großen Regler C und D ganz nach links, A niedrig und Drop aus. Schließe zunächst beide kleinen Abschwächer. Halte einen Ton, wähle am East Beast einen tiefen Cutoff und öffne FILTER MOD etwas. Drehe zuerst den kleinen C-Regler auf und mische danach D dazu. Bei 5 V ist die maximale Modulation erreicht. Hohe Grundwerte von A oder C lassen dem Filter weniger Platz für Akzente.
 
 Wenn beide CV OUTs LFOs liefern, prüfe den geladenen OWL-Patch. Auch der [Ping-Pong-Delay des Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=6) hat zwei LFO-Ausgänge. Wähle den Speicherplatz von Motion und drücke PATCH einmal zum Laden. Innerhalb von Motion genügt Drehen.
 
 Die beiden Hand-Ausgänge liefern nominell 0 bis etwa +10 V. Sie arbeiten unabhängig von Groove und LFO. Bei 0 V am Pitch-Eingang liegen ungefähr 3,6 V an CV OUT 1 an, auch ohne eingestecktes Theremin. Ein invertierter Volume-Kanal gibt bei 0 V Eingang den Maximalwert aus. Den Abschwächer am Ziel bei unbenutzten Kanälen schließen. Die Skalierung ist für Gesten gedacht. Sie verändert die 1-V/Oktave-Kennlinie.
 
-## Spielen
+## Schnellstart
 
-1. Starte mit Preset **0**, A bei etwa einem Drittel, B ganz links und C und D mittig. Das ergibt bei 16 Clock-Impulsen vier Hauptakzente. Ohne Clock bleibt der Groove nach dem Ausklingen still. Der LFO und beide Hände arbeiten weiter.
-2. Drehe **B** langsam im Uhrzeigersinn. Die acht Muster liegen gleichmäßig auf dem Regelweg einschließlich der Anschläge. Zwischen den Positionen werden die Akzente beider Muster weich gemischt.
-3. **A** verändert jedes Muster stufenlos. Links hörst du hauptsächlich die stärksten Akzente, bei einem Drittel das Grundmuster, bei zwei Dritteln vorgezogene Akzente und ganz rechts zusätzliche Nachschläge.
-4. **C** regelt die LFO-Frequenz von einem Zyklus in 32 Sekunden bis 8 Hz. Mittig dauert ein Zyklus zwei Sekunden. **D** verändert die Form. Die kleinen Potis dämpfen externe CV an A–D. Ohne CV bedienst du die großen Regler.
-5. Drehe **PATCH** ohne zu drücken. Das Display zeigt das Preset von 0 bis 9. Ein Klick kann über OpenWare einen anderen Patch laden. Die Position im Groove, die Länge und die Invertierungen bleiben beim Drehen erhalten.
+Motion startet mit **2**, 16 Schritten und zwei live gespielten Händen. Stelle A auf ein Drittel, B ganz nach links, C und D in die Mitte. Mit der Clock an GATE IN 1 bekommst du vier Akzente pro 16 Schritte auf OUT L. Auf OUT R dauert eine LFO-Periode zwei Sekunden.
 
-| Taste | Kurz drücken und loslassen | Zwei Sekunden halten |
+**PATCH nur drehen.** Drücken kann einen anderen OWL-Patch laden. Beim Drehen laufen die Gesten weiter. Invertierung, Patternlänge und Schrittposition bleiben erhalten. Die beiden CV OUTs gehören in allen Presets dem Theremin. Für die anderen beiden Ausgänge gilt immer **A/B links, C/D rechts**.
+
+| Preset | OUT L · A/B | OUT R · C/D |
 | --- | --- | --- |
-| 1 / A | Die nächste steigende Clock-Flanke wird die Eins. Vor dem gewünschten Schlag loslassen. | CV OUT 1 spiegeln |
-| 2 / B | Länge wechseln, zyklisch 4 → 8 → 16 → 32 → 64 → 4 | CV OUT 2 spiegeln |
+| 0 | Konstante Spannung | Konstante Spannung |
+| 1 | Pattern · Foundation → Half Time | Pattern · Dub → Shakers |
+| **2** | **Pattern · Foundation → Half Time** | **LFO · runde Welle → Phasenmodulation** |
+| 3 | LFO · Dreieck → Doppelwelle | LFO · runde Welle → Phasenmodulation |
+| 4 | Pattern · Broken Beat → Skip | Zufall im Takt |
+| 5 | Freier Zufall | Pattern · Crossings → Tides |
+| 6 | LFO · Anstieg → dreifache Welle | Zufall im Takt |
+| 7 | Freier Zufall | LFO · Abfall → Treppe |
+| 8 | Freier Zufall | Zufall im Takt |
+| 9 | LFO · Puls → bewegte Einbrüche | Pattern · Acid → Turnaround |
 
-Beim Einschalten gelten Preset 0, Länge 16 und beide Hände in Originalrichtung. Ein langer Druck löst die kurze Funktion beim Loslassen nicht aus. Drei kurze Lichtimpulse melden Invertierung an, ein langer meldet aus. Bei normalem Betrieb zeigt LED 1 die angeforderte oder erreichte Eins und LED 2 den Clock-Impuls. Die Länge erscheint eine Sekunde im Display, bei zweistelligen Werten nacheinander. Danach erscheint wieder das Preset.
+### Zwei Regler pro Ausgang
 
-Die Pitch-Hand liefert beim Annähern mehr Spannung, die Volume-Hand beim Entfernen. Halte Taste 2, wenn beide Hände beim Annähern mehr bewirken sollen. Durch die Spiegelung wird beispielsweise aus 2 V ungefähr 8 V.
-
-## Presets
-
-| Ziffer | Groove | LFO und Wirkung von D |
+| Funktion | A links oder C rechts | B links oder D rechts |
 | --- | --- | --- |
-| 0 | Foundation · Viertel, Offbeats, versetzte Kicks | Abgerundetes Dreieck mit zunehmend steilen Flanken |
-| 1 | Dub · kurze Offbeats und leise Antworten | Dreieck mit verschiebbarem Scheitel |
-| 2 | Broken Beat · Backbeats und Ghost Notes | Steigende Rampe mit variabler Krümmung |
-| 3 | Crossings · 3+3+2 und verschobene Dreiergruppen | Fallende Rampe mit variabler Krümmung |
-| 4 | Acid · Akzente in dichten Sechzehnteln | Puls mit variabler Breite |
-| 5 | Half Time · viel Platz zwischen den Akzenten | Langsame Phasenmodulation mit variabler Tiefe |
-| 6 | Shakers · wandernde Betonungen | Doppelwelle mit einblendbaren Nebengipfeln |
-| 7 | Skip · ineinandergreifende Zweierfiguren | Bewegung zwischen Grundwelle und dreifachem Tempo |
-| 8 | Tides · anschwellende und abfallende Reihen | Treppenwelle mit 2 bis 16 Intervallen |
-| 9 | Turnaround · Pausen, Doppelschläge und Fills | Bewegte Einbrüche durch einen zweiten Oszillator |
+| Konstante Spannung | Grob von 0 bis 5 V | Fein um die Mitte, ±0,25 V. Insgesamt auf 0–5 V begrenzt |
+| Pattern links | A variiert die Akzente | B mischt acht Muster |
+| Pattern rechts | C mischt acht Muster | D variiert die Akzente |
+| LFO | Tempo von 1/32 Hz bis 8 Hz | Form ändern, im letzten Drittel in die zweite Wellenform überblenden |
+| Freier Zufall | 1/32 bis 8 neue Werte pro Sekunde | Von harten Sprüngen zu weichen Übergängen |
+| Zufall im Takt | Von links nach rechts alle 16, 12, 8, 6, 4, 3, 2 oder 1 Clock-Schritte | Von harten Sprüngen zu weichen Übergängen |
 
-Jedes der 80 Muster enthält eine eigenständige 4er- und 8er-Figur, eine 16er-Hauptphrase und eine Antwort für 32 Schritte. Bei 64 Schritten folgt eine abgewandelte dritte Phrase und eine vierte mit einem presetspezifischen Schluss. Die Folgen sind reproduzierbar. Die [Partitur](../patch/Grooves.hpp) verwendet Punkte für Pausen, Ziffern für die Stärke und X für den höchsten Akzent.
+**Patterns spielen.** B bzw. C wählt stufenlos zwischen acht Ankerpunkten, einschließlich beider Anschläge. A bzw. D reduziert ganz links die leisen Akzente. Bei einem Drittel hörst du das Grundmuster, bei zwei Dritteln vorgezogene Akzente, bei fünf Sechsteln Nachschläge. Das letzte Sechstel blendet in das zweite Muster der jeweiligen Tabellenzeile über. So erreichst du alle 80 [Figuren](../patch/Grooves.hpp) der bisherigen Version. Es gibt eigene Phrasen für 4, 8 und 16 Schritte, Antworten für 32 und einen Schluss für 64 Schritte.
+
+**Clock.** Jeder steigende Impuls an GATE IN 1 zählt einen Schritt. Beide Patterns teilen sich die Eins und die Länge. Beim getakteten Zufall gibt es auf der Eins immer einen neuen Wert. Ohne Clock klingen Patterns aus und der getaktete Zufall bleibt auf seinem Zielwert. LFO, freier Zufall und die Handspuren laufen weiter.
+
+## Gesten aufnehmen
+
+Die linke Taste gehört zu **Pitch / CV OUT 1**, die rechte zu **Volume / CV OUT 2**. Du kannst beide gleichzeitig halten und getrennt loslassen. Die Loops können unterschiedlich lang sein.
+
+| Aktion | Ergebnis |
+| --- | --- |
+| Taste halten | Ab 220 ms gilt der Druck als Aufnahme. Motion erfasst die Bewegung ab dem Tastendruck. Die LED leuchtet durchgehend. |
+| Loslassen | Die Hand spielt nach Erreichen der Looplänge automatisch im Kreis. Die LED blinkt am Loopanfang. |
+| Einmal tippen bei laufendem Loop oder während der Verlängerung | Diese Hand kehrt zum Live-Signal zurück. Erneutes Halten nimmt eine neue Geste auf. |
+| Zweimal kurz tippen, Pause bis 240 ms | Diese Hand invertieren, auch im Loop. Das Display blinkt zweimal mit **1** für invertiert oder **0** für normal. |
+| Links kurz tippen bei Live-Pitch | Die nächste Clock-Flanke nach Erkennung des Einzelklicks wird die Eins. |
+| Rechts kurz tippen bei Live-Volume | Patternlänge wechseln, zyklisch 4 → 8 → 16 → 32 → 64 → 4. Zweistellige Zahlen erscheinen nacheinander. |
+
+Einzelklicks wirken nach dem Doppelklickfenster von 240 ms. Für die Eins also etwas vorher loslassen. Bei Live-Steuerung zeigt LED 1 die angeforderte oder erreichte Eins und LED 2 den Clock-Impuls. Beim Invertieren wird beispielsweise aus 2 V ungefähr 8 V. Die Invertierung lässt sich wieder ausschalten, ohne die Aufnahme zu verändern.
+
+**Looplänge.** Der Start bleibt dort, wo du gedrückt hast. Motion quantisiert die Dauer unabhängig von der Patternlänge auf 1, 2, 4, 8, 16, 32 oder 64 Clock-Schritte. Bis zu einem Drittelschritt nach einer Grenze schneidet es die Verspätung ab und setzt phasenrichtig im Loop ein. Sonst nimmt es nach dem Loslassen weiter bis zur nächsten Grenze auf. Nach 7,5 Schritten also noch einen halben Schritt weiterspielen. Bei 8,2 Schritten bekommst du acht Schritte, bei 8,5 werden es 16. Bei 64 Schritten beginnt die Wiedergabe automatisch.
+
+Ohne externe Clock starten die Gesten mit 125 ms pro Schritt. Fällt die Clock später aus, laufen sie im zuletzt gemessenen Tempo weiter. **Aufnahmen und Invertierungen sind flüchtig.** Ein Presetwechsel im Patch erhält sie, ein Neuladen oder Ausschalten löscht sie.
 
 ## East Beast
 
@@ -83,6 +102,6 @@ Der RAM-Test unterbricht das bisherige Programm. Die Meldung „boot 01“ bezei
 
 Bei einem fremden Patch zuerst mit `--backup --slot 1` auslesen und die Slotnummer sowie den Namen prüfen. Nur zum bewussten Ersetzen dieses Patches beim Installieren `--replace` gefolgt vom ausgegebenen SHA-256-Wert anfügen. Der Loader prüft die vorherigen Bytes erneut, legt die Sicherung unter `build/backups/` ab und schreibt nur den gewählten Benutzerplatz. Er lässt Firmware, Startwahl und Kalibrierung unverändert. Gleiche Images überspringen den Schreibvorgang.
 
-Nach der Flash-Prüfung das Rack ausschalten, USB abziehen, 30 Sekunden warten und das Rack ohne USB einschalten. Presetwahl, beide Hände, Groove und LFO testen. Danach ohne Neustart USB wieder anschließen und den Prüfbefehl wiederholen.
+Nach der Flash-Prüfung das Rack ausschalten, USB abziehen, 30 Sekunden warten und das Rack ohne USB einschalten. Auf Startpreset 2 achten. Presetwahl, beide Hände, Aufnahme, Groove und LFO testen. Danach ohne Neustart USB wieder anschließen und den Prüfbefehl wiederholen.
 
 [Moog Etherwave Plus](https://www.soundland.de/media/pdf/b2/9f/73/a_292089_Ewave-2520Plus-2520Manual.pdf) · [Befaco Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=4) · [DC-gekoppelte Anschlüsse](https://www.openwarelab.org/Faust/)

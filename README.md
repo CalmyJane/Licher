@@ -6,7 +6,7 @@
 
 The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line. Each digit gets six seconds, starting at **0**. Listen for the build and the Drop four seconds into each section. The [demo source](examples/demo.cpp) runs without hardware.
 
-**Using a second Lich?** [Licher Motion](docs/MOTION.md) maps two theremin antennas to CV and supplies a clocked groove and an independent LFO. This optional patch uses both audio outputs for control voltages. Disconnect them from the audio chain before loading it.
+**Using a second Lich?** [Licher Motion](docs/MOTION.md) maps two theremin antennas to CV with independent gesture loops. Its ten presets pair grooves, LFOs, random modulation and steady voltages. Preset 2 starts with groove on the left and LFO on the right. This optional patch uses both audio outputs for control voltages. Disconnect them from the audio chain before loading it.
 
 ## Load Licher
 

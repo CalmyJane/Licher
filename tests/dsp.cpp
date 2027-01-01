@@ -185,12 +185,13 @@ void motionPair() {
     assert(r.tick(150).envelope == 0);
   }
   // Full attenuators, both big offsets at zero. One 120 BPM bar
-  // of Motion preset 0 into Dub. Start with the note already held.
+  // of Motion preset 2 into Dub. Start with the note already held.
   Rig bass;
   bass.in.a = bass.in.b = 0;
   bass.in.gate = true;
   const auto base = bass.tick(1500);
-  motion::Motion gen;
+  motion::Tape tapes[2]{};
+  motion::Motion gen(tapes);
   motion::Controls p{1.f/3, 0, 0.5f, 0.5f, -2.5f, 0, false, false, false, 0};
   float peak = 0, minimum = 1;
   int hits = 0;
@@ -200,8 +201,8 @@ void motionPair() {
     auto cv = gen.update(p, block / sr);
     bass.in.a = cv.pitch;
     bass.in.b = cv.volume;
-    bass.in.c = cv.grooveVolts / 10;
-    bass.in.d = cv.lfoVolts / 10;
+    bass.in.c = cv.leftVolts / 10;
+    bass.in.d = cv.rightVolts / 10;
     const auto s = bass.tick();
     const float delta = s.filter - base.filter;
     if (delta > 0.2f && !high) ++hits;
