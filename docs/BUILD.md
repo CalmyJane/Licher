@@ -84,7 +84,9 @@ To replace a sound, keep its digit and change its voice in [Voices.hpp](../patch
 
 ### Device test
 
-The 9,128-byte compact bass bank with Groove and Duck passed both RAM load checks on a Cortex-M7 Lich at 48 kHz with [OpenWare v23.0.0](https://github.com/RebelTechnology/OpenWare/releases/tag/v23.0.0). The installer wrote user slot 1 and verified all bytes, the active slot and the running patch. The [meters](TROUBLESHOOTING.md#check-the-modulation-path) reported live data. The installer only changes the patch, so updating OpenWare is a separate operation.
+The 9,120-byte compact build keeps C and D active during Drop. Native tests cover modulation changes during Drop in all ten presets. With A and B at zero in Dub, the filter and VCA commands matched a second run with no Drop toggles for every block of a 16-step Motion sequence. An M7 simulation of the compiled patch also checked both CV commands after pressing Drop.
+
+The previous 9,128-byte compact bass bank with Groove and Duck passed both RAM load checks on a Cortex-M7 Lich at 48 kHz with [OpenWare v23.0.0](https://github.com/RebelTechnology/OpenWare/releases/tag/v23.0.0). The installer wrote user slot 1 and verified all bytes, the active slot and the running patch. The [meters](TROUBLESHOOTING.md#check-the-modulation-path) reported live data. The installer only changes the patch, so updating OpenWare is a separate operation.
 
 The earlier 8,912-byte compact bass build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher BASS 1`, 12–13% CPU in Dub and 429,440 bytes of allocated audio buffers. USB messages on the preceding encoder build confirmed forward and reverse selection and wraparound. The bass bank has yet to be tested on a Cortex-M4.
 

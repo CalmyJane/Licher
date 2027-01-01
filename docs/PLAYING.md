@@ -35,7 +35,7 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 | C · Groove | Adds positive CV to the filter output even while holding a note |
 | D · Duck | Multiplies the VCA envelope by a gain between 100% and 15% |
 | Button 1 · Shift | Hold to adjust base release on C and preset detail on D |
-| Button 2 · Drop | Clears effects and bypasses Groove and Duck. LED 2 stays on while dropped, even across presets |
+| Button 2 · Drop | Clears effects and returns release to its base length. Groove and Duck keep following C and D. LED 2 stays on while dropped, even across presets |
 | Hold 1, tap 2 | Also advances to the next sound |
 | Hold both | Scrolls after a short pause. Release either button on the digit you want |
 

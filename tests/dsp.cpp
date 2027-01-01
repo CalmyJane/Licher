@@ -175,8 +175,18 @@ void motionPair() {
     assert(max.filter == full.filter && max.envelope == full.envelope);
     r.tap(false);
     const auto dry = r.tick(200);
-    assert(dry.dropped && dry.filter < 0.11f);
-    assert(std::abs(dry.envelope - held.envelope) < 0.001f);
+    assert(dry.dropped && dry.filter > 0.499f);
+    assert(std::abs(dry.envelope - full.envelope) < 0.001f);
+    // New changes while dropped must pass through, not freeze at entry.
+    r.in.c = r.in.d = 0;
+    const auto flat = r.tick(150);
+    assert(flat.filter < 0.11f && std::abs(flat.envelope - held.envelope) < 0.001f);
+    r.in.c = r.in.d = 0.25f;
+    const auto half = r.tick(150);
+    assert(std::abs(half.filter - flat.filter - 0.25f) < 0.001f);
+    assert(std::abs(half.envelope / flat.envelope - 0.575f) < 0.001f);
+    r.in.c = r.in.d = 0.5f;
+    assert(r.tick(150).filter > 0.499f);
     r.tap(false);
     assert(r.tick(150).filter > 0.499f);
     r.in.gate = false;
@@ -190,6 +200,7 @@ void motionPair() {
   bass.in.a = bass.in.b = 0;
   bass.in.gate = true;
   const auto base = bass.tick(1500);
+  Rig reference = bass;
   motion::Tape tapes[2]{};
   motion::Motion gen(tapes);
   motion::Controls p{1.f/3, 0, 0.5f, 0.5f, -2.5f, 0, false, false, false, 0};
@@ -199,11 +210,20 @@ void motionPair() {
   for (int i = 0; i < 3000; ++i) {
     p.clock = 2*i % 375 < 30;
     auto cv = gen.update(p, block / sr);
+    // Toggle Drop twice while Motion keeps running. At zero A/B the CV
+    // values should be identical to an uninterrupted performance.
+    bass.in.drop = (i >= 350 && i < 400) || (i >= 2400 && i < 2450);
     bass.in.a = cv.pitch;
     bass.in.b = cv.volume;
     bass.in.c = cv.leftVolts / 10;
     bass.in.d = cv.rightVolts / 10;
     const auto s = bass.tick();
+    reference.in = bass.in;
+    reference.in.drop = false;
+    const auto normal = reference.tick();
+    assert(s.filter == normal.filter && s.envelope == normal.envelope);
+    if (i >= 400 && i < 2400) assert(s.dropped);
+    if (i >= 2450) assert(!s.dropped);
     const float delta = s.filter - base.filter;
     if (delta > 0.2f && !high) ++hits;
     high = delta > 0.2f;

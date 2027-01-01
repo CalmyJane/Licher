@@ -28,6 +28,8 @@ Motion startet mit **2**, 16 Schritten und zwei live gespielten Händen. Stelle 
 
 **PATCH nur drehen.** Drücken kann einen anderen OWL-Patch laden. Beim Drehen laufen die Gesten weiter. Invertierung, Patternlänge und Schrittposition bleiben erhalten. Die beiden CV OUTs gehören in allen Presets dem Theremin. Für die anderen beiden Ausgänge gilt immer **A/B links, C/D rechts**.
 
+**Zwei Zahlenbereiche am selben Rad.** Die Ziffern 0–9 sind die zehn Presets innerhalb von Motion. Die [Werkssoftware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich/Src/Lich.cpp#L171-L205) merkt sich beim Drehen zusätzlich für etwa vier Sekunden eine Auswahl unter den gespeicherten OWL-Patches. Ein kurzer Druck kann diesen Patch laden. Falls du versehentlich gewechselt hast, drehe auf den Speicherplatz von Motion (bei der Installation unten die **1**) und drücke einmal kurz. Motion startet wieder mit Preset **2**. Dabei gehen die bisherigen Loops verloren. Langes Drücken kann die Startwahl speichern.
+
 | Preset | OUT L · A/B | OUT R · C/D |
 | --- | --- | --- |
 | 0 | Konstante Spannung | Konstante Spannung |

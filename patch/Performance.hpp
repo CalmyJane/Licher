@@ -185,8 +185,10 @@ public:
     // modulation. C adds to the cutoff even on sustained notes. Positive
     // D ducks the VCA without opening it at rest or muting a held note.
     const float slew = dt / (0.003f + dt);
-    const float accent = dropped ? 0 : unit(2 * groove.value);
-    const float depth = dropped ? 0 : unit(2 * duck.value);
+    // Drop clears the build, but the external groove and ducking keep
+    // following C and D without resetting their smoothing.
+    const float accent = unit(2 * groove.value);
+    const float depth = unit(2 * duck.value);
     filter += (std::min(0.5f, target + 0.5f * accent) - filter) * slew;
     reduction += (0.85f * depth - reduction) * slew;
     const float feedback = std::min(0.94f, (space + 0.34f * intensity) * r.feedback);
