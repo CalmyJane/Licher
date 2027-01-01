@@ -2,7 +2,6 @@
 
 #include "Patch.h"
 #include "ProgramVector.h"
-#include "VoltsPerOctave.h"
 #include "message.h"
 #include "Effects.hpp"
 #include "Display.hpp"
@@ -34,22 +33,14 @@ class LicherPatch : public Patch {
   licher::Performance performance;
   licher::Encoder encoder;
   licher::Effects effects{getSampleRate()};
-  VoltsPerOctave pitchInput{true};
   licher::Preset reported = licher::Preset::Count;
 
 public:
   LicherPatch() {
-    // Some Lich v22.5.0 units report IO=IS=0. Without a scalar all notes
-    // convert to 0 V. Use OpenWare Lich[3]/.../hardware.h nominal values
-    // locally and leave any nonzero device calibration untouched.
-    if (pitchInput.multiplier == 0) {
-      pitchInput.offset = -0.0022f;
-      pitchInput.multiplier = -10.75f;
-    }
     registerParameter(PARAMETER_A, "Energy");
     registerParameter(PARAMETER_B, "Amount");
-    registerParameter(PARAMETER_C, "Release");
-    registerParameter(PARAMETER_D, "Detail");
+    registerParameter(PARAMETER_C, "Groove");
+    registerParameter(PARAMETER_D, "Duck");
     registerParameter(PARAMETER_F, "Filter>");
     registerParameter(PARAMETER_G, "Envelope>");
   }
@@ -70,9 +61,6 @@ public:
       gpio ? active(0, 15) : isButtonPressed(BUTTON_B), // PA15
       gpio && active(3, 2)                             // PD2
     };
-    float sum = 0;
-    for (int i = 0; i < frames; ++i) sum += right[i];
-    in.pitchVolts = pitchInput.sampleToVolts(sum / frames);
     in.encoderStep = encoder.read(gpio);
     const auto sound = performance.update(in, frames / getSampleRate());
     setParameterValue(PARAMETER_F, sound.filter);

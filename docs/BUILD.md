@@ -48,7 +48,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Ipatch tests/motion.cpp -o build/motion-test
 ./build/motion-test
 ```
 
-Keep assertions enabled. [dsp.cpp](../tests/dsp.cpp) exercises all ten sounds, gate timing, pickup, release, encoder bounce and wraparound, segment writes, pitch isolation, clock, sub-octave frequency, mono bass, Drop, transitions and stress at three sample rates. The host DSP tests do not establish device compatibility at those rates.
+Keep assertions enabled. [dsp.cpp](../tests/dsp.cpp) exercises all ten sounds, gate timing, pickup, release, encoder bounce and wraparound, segment writes, clock, sub-octave frequency, mono bass, Drop, transitions and stress at three sample rates. It also feeds the Motion outputs into the bass CV controls. [motion.cpp](../tests/motion.cpp) tests the sequencer, LFO and hand mapping separately. The host DSP tests do not establish device compatibility at those rates.
 
 ## Render a listening test
 
@@ -75,20 +75,20 @@ To replace a sound, keep its digit and change its voice in [Voices.hpp](../patch
 ## Source map
 
 - [compact/Bank.cpp](../compact/Bank.cpp) checks board ID, audio format and block size, reads panel inputs, updates CV and renders one block. The tested path uses 24-bit samples in 32-bit stereo frames, 48 kHz, and at most 128 frames per block.
-- [Performance.hpp](../patch/Performance.hpp) handles gates, buttons, pickup, timing and modulation. A 4 ms attack completes even on a short trigger. The filter sums energy, pitch, movement and envelope. CV outputs are limited to 50% and 80% of full scale (roughly +5 V and +8 V, unmeasured).
+- [Performance.hpp](../patch/Performance.hpp) handles gates, buttons, pickup, timing and modulation. A 4 ms attack completes even on a short trigger. C adds to the filter target. D reduces the VCA envelope by up to 85%. CV outputs are limited to 50% and 80% of full scale (roughly +5 V and +8 V, unmeasured).
 - [Effects.hpp](../patch/Effects.hpp) handles mono input, stereo delay, reverb, fades and output limiting. [Voices.hpp](../patch/Voices.hpp) runs one effect at a time. Slice borrows the ping-pong buffer. Changing sounds briefly fades through the dry input and clears the previous effect history.
 - [Bank.hpp](../patch/Bank.hpp) controls selection and Drop. [Encoder.hpp](../patch/Encoder.hpp) samples PA0 and PA1 together once per block. It counts four net transitions per step, following the [Lich3 timer inputs](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/stm32h7xx_hal_msp.c) and the [STM32 encoder sequence](https://docs.dirba.io/rm0433-stm32h742-743-753-750/38-advanced-control-timers-tim1-tim8/#38322-encoder-interface-mode). OpenWare can rewrite the slot counter without changing the preset. A skipped phase discards that cycle, so very fast turns may miss a step.
 - [Display.hpp](../patch/Display.hpp) refreshes the seven digit segments even during a slot preview. OpenWare controls the decimal point and also refreshes the digit, so faint extra segments may be visible.
 - [LicherPatch.hpp](../patch/LicherPatch.hpp) maps the OWL parameters and reads the discrete gate and switch inputs. Stock [Lich3 firmware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Src/Lich.cpp) combines each switch and gate. The patch reads the GPIO input registers separately on the Lich M4 and M7 only. On unknown hardware it falls back to the combined controls with Shift and clock disabled.
-- For external pitch the patch reads the factory input calibration. A zero multiplier would make the pitch constant. In that case it substitutes the [OpenWare nominal input values](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich3/Core/Inc/hardware.h) in RAM, leaving device settings untouched.
+- [Motion.cpp](../compact/Motion.cpp) reads the second module's calibration and maps both hand inputs to CV. The bass bank takes the resulting controls on A and B and ignores IN R. The compact bass bank reports [one-second ranges](TROUBLESHOOTING.md#check-the-modulation-path) for C, D and the two CV outputs.
 
 ### Device test
 
-The 8,912-byte compact bass build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher BASS 1`, 12–13% CPU in Dub and 429,440 bytes of allocated audio buffers. USB messages on the preceding encoder build confirmed forward and reverse selection and wraparound. The older Cortex-M4 board has yet to be tested.
+The earlier 8,912-byte compact bass build passed both RAM load checks on a Cortex-M7 Lich with stock v22.5.0, 48 kHz and 32 frames per block. The module reported `Licher BASS 1`, 12–13% CPU in Dub and 429,440 bytes of allocated audio buffers. USB messages on the preceding encoder build confirmed forward and reverse selection and wraparound. The bass bank has yet to be tested on a Cortex-M4.
 
 The same binary was stored in user flash slot 1 and read back byte-for-byte. The [USB tool](../tools/lich.py) uses the [OpenWare MIDI handler](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Source/MidiHandler.cpp) for patch STORE and SEND. It compares all bytes, checks the transfer CRC and confirms the active slot and program memory use. The tool leaves startup settings intact. A [cold start without USB](../README.md#before-a-show) tests the saved startup selection separately.
 
-In the native tests, [bassSweep](../tests/dsp.cpp) measures the fundamental after folding stereo down to mono. With 45, 80 and 110 Hz sine waves at 0.125 amplitude, D at 72% and the default virtual hands, presets 1–9 retained at least 1.21 times the input fundamental with A and B at 12%, and 1.10 times with both at maximum. Clean stayed at unity. These are software measurements, independent of the East Beast and mixer levels.
+In the native tests, [bassSweep](../tests/dsp.cpp) measures the fundamental after folding stereo down to mono. With 45, 80 and 110 Hz sine waves at 0.125 amplitude and Shift + D at 72%, presets 1–9 retained at least 1.21 times the input fundamental with A and B at 12%, and 1.05 times with both at maximum. Clean stayed at unity. The Motion pairing test feeds preset 0 into Dub with a held note, A and B at zero and full C/D attenuation knobs open. It observes four accents and about 4.12 V of extra filter command at the strongest peak. These are software measurements, independent of the East Beast and mixer levels.
 
 To check the encoder build, keep monitoring low. Start at 1, turn two clicks clockwise to 3, then three back through 2, 1 and 0. Another click left should give 9. Wait five seconds and check that 9 stays selected. Verify that Drop and any virtual hand settings survive a preset change.
 

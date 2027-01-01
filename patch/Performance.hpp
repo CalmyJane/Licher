@@ -11,7 +11,6 @@ inline float unit(float x) { return std::clamp(x, 0.0f, 1.0f); }
 struct Inputs {
   float a, b, c, d;
   bool gate, shift, drop, clock;
-  float pitchVolts = 0;
   int encoderStep = 0;
 };
 
@@ -25,13 +24,6 @@ struct Sound {
   bool sliceStart;
   float release, intensity;
 };
-
-// 0 V leaves the original Dub timbre intact with nothing patched. The
-// asymmetric Etherwave Plus range reaches either end of the virtual hand.
-inline float pitchOffset(float volts) {
-  if (std::abs(volts) < 0.03f) return 0;
-  return std::clamp(volts / (volts < 0 ? 5.0f : 9.0f), -0.5f, 0.5f);
-}
 
 // Each page remembers its value. Catch it from either direction, including
 // a fast sweep across the target between two consecutive audio blocks.
@@ -63,7 +55,7 @@ public:
       if (level >= 1) attacking = false;
     } else {
       const float sustain = gate ? 0.36f + 0.49f * energy : 0;
-      // Only a released gate follows C. Held notes keep their attack and body.
+      // Only a released gate follows the base release and energy extension.
       const float rate = gate ? dt / (0.03f + 0.18f * energy) : 5.0f * dt / release;
       level += (sustain - level) * rate / (1 + rate);
       if (level < 0.00005f) level = 0;
@@ -89,51 +81,51 @@ class Performance {
   };
   static_assert(sizeof(recipes) / sizeof(Recipe) == presetCount);
   Bank bank;
-  Pickup amount{0}, detail{0}, handVolume{0.8f}, handPitch{0.5f};
-  bool first = true, lastClock = false, lastGate = false, hands = false, selecting = false;
-  float savedVolume = 0, savedPitch = 0;
+  Pickup groove{0}, duck{0}, releaseKnob{0.35f}, detail{0.5f};
+  bool first = true, lastClock = false, lastGate = false, editing = false, selecting = false;
+  float savedRelease = 0, savedDetail = 0;
   float clockAge = 2, beat = 60.0f / 124;
-  float lift = 0, phase = 0, filter = 0, pitch = 0.5f;
+  float lift = 0, phase = 0, filter = 0, pitch = 0.5f, reduction = 0;
   Envelope envelope;
 
   void controls(const Inputs& in, float dt) {
-    // Only the two-button chord should cancel the virtual hand edit.
+    // The encoder changes sounds independently of the Shift page.
     bank.turn(in.encoderStep);
     const Preset previous = mode();
     bank.update(in.shift, in.drop, dt);
     if (first) {
-      amount.value = in.b;
-      detail.value = in.d;
+      groove.value = in.c;
+      duck.value = in.d;
       first = false;
     }
-    if (bank.shifted() && !hands && !selecting) {
-      hands = true;
-      savedVolume = handVolume.value;
-      savedPitch = handPitch.value;
-      handVolume.select(in.b);
-      handPitch.select(in.d);
+    if (bank.shifted() && !editing && !selecting) {
+      editing = true;
+      savedRelease = releaseKnob.value;
+      savedDetail = detail.value;
+      releaseKnob.select(in.c);
+      detail.select(in.d);
     }
-    // A selector chord should keep B/D CV tracking, even if a voltage
-    // moved through a virtual pickup point between the two button presses.
+    // Restore both Shift settings if incoming CV crossed a pickup point
+    // between pressing the two buttons of a preset selection chord.
     if (mode() != previous) {
       selecting = true;
-      hands = false;
-      handVolume.value = savedVolume;
-      handPitch.value = savedPitch;
+      editing = false;
+      releaseKnob.value = savedRelease;
+      detail.value = savedDetail;
     }
     if (!bank.shifted()) {
-      if (hands) {
-        amount.select(in.b);
-        detail.select(in.d);
+      if (editing) {
+        groove.select(in.c);
+        duck.select(in.d);
       }
-      selecting = hands = false;
+      selecting = editing = false;
     }
-    if (!hands) {
-      amount.follow(in.b);
-      detail.follow(in.d);
+    if (!editing) {
+      groove.follow(in.c);
+      duck.follow(in.d);
     } else if (!in.drop) {
-      handVolume.follow(in.b);
-      handPitch.follow(in.d);
+      releaseKnob.follow(in.c);
+      detail.follow(in.d);
     }
   }
 
@@ -160,14 +152,16 @@ public:
     const bool dropped = bank.dropped;
     const float smooth = dt / (0.009f + dt);
     lift += smooth * ((dropped ? 0 : in.a) - lift);
-    const float source = unit(handPitch.value + pitchOffset(in.pitchVolts));
+    // A and B already include the attenuated hand voltages in hardware.
+    const float source = dropped ? 0.5f : in.a;
     pitch += smooth * (source - pitch);
-    // C is live even during Drop and virtual hand editing. Five time
-    // constants give about -43 dB, with most travel devoted to short notes.
-    const float base = 0.035f + 1.52f * in.c * in.c * in.c;
+    const float time = releaseKnob.value;
+    const float base = 0.035f + 1.52f * time * time * time;
     const float release = base + (dropped ? 0 : r.length * lift * lift);
     const float env = envelope.update(in.gate, dt, lift, release);
-    const float space = dropped ? 0 : amount.value * (0.2f + 0.8f * handVolume.value);
+    // Keep the original bank's nominal wet level (virtual volume at 80%).
+    // More wet sub-octave here would push the fundamental into the limiter.
+    const float space = dropped ? 0 : 0.84f * in.b;
     // Preserve independent A and B control below the last part of the build.
     const float push = unit((lift * space - 0.26f) * 1.73f);
     const float intensity = push * push;
@@ -187,10 +181,17 @@ public:
       target = 0.18f * pitch + 0.18f * space * env
                + lift * (0.10f + 0.085f * movement);
     }
-    filter += (target - filter) * dt / (0.003f + dt);
+    // The panel spans 10 V. Motion uses 0..5 V, so half travel is full
+    // modulation. C adds to the cutoff even on sustained notes. Positive
+    // D ducks the VCA without opening it at rest or muting a held note.
+    const float slew = dt / (0.003f + dt);
+    const float accent = dropped ? 0 : unit(2 * groove.value);
+    const float depth = dropped ? 0 : unit(2 * duck.value);
+    filter += (std::min(0.5f, target + 0.5f * accent) - filter) * slew;
+    reduction += (0.85f * depth - reduction) * slew;
     const float feedback = std::min(0.94f, (space + 0.34f * intensity) * r.feedback);
     const float room = std::min(1.0f, space + 0.16f * intensity);
-    return {std::min(filter, 0.5f), env * 0.8f, drive, movement, pitch,
+    return {std::min(filter, 0.5f), env * 0.8f * (1 - reduction), drive, movement, pitch,
             beat * r.beats, space * r.echo, feedback, room * r.room,
             0.46f + (r.decay - 0.46f) * room, dropped, mode(), space, d, beat,
             sliceStart, release, intensity};

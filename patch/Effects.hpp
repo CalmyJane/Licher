@@ -91,7 +91,7 @@ public:
     const float drift = s.preset == Preset::Dub
       ? sr * (0.0007f + 0.009f * s.intensity) * s.motion : 0;
     for (int i = 0; i < frames; ++i) {
-      // Input R may carry a DC pitch signal. Only L ever enters the audio path.
+      // Only L enters the audio path. R is an output buffer.
       mix = unit(mix + step);
       startup = std::min(1.0f, startup + fadeRate);
       dc += dcRate * (left[i] - dc);

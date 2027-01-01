@@ -150,6 +150,25 @@ def check_motion(read):
     return int(report[-2:])
 
 
+def meters(midi_in, midi_out, channel):
+    """Read the compact bass patch's last complete second without changing slots."""
+    def read(command):
+        return request(midi_in, midi_out, command, channel)
+
+    if read(0x01) != "Licher":
+        raise ValueError("Select the compact Licher bass bank to read meters.")
+    read(0x24)
+    # Reading a status message consumes it. Wait for a complete new interval.
+    time.sleep(1.05)
+    report = read(0x22)
+    if not re.fullmatch(r"Licher BASS M[47] preset [0-9]" +
+                        "".join(rf" {label}\d{{3}}-\d{{3}}" for label in "CDFV"), report):
+        raise ValueError(f"No meter report from the current patch: {report}")
+    print(report)
+    print("One-second min-max in % of nominal 10 V. C/D include knob offsets, "
+          "F/V are filter/VCA commands.")
+
+
 def persistent(midi_in, midi_out, channel, install, motion=False, slot=1, replace=None):
     def read(command):
         return request(midi_in, midi_out, command, channel)
@@ -264,6 +283,7 @@ def main():
     parser.add_argument("--replace", metavar="SHA256",
                         help="replace only this exact previous patch with Motion")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--meters", action="store_true", help="read bass C/D and filter/VCA ranges")
     mode.add_argument("--backup", action="store_true", help="read and back up the selected user slot")
     mode.add_argument("--load-ram", action="store_true", help="temporary test only")
     mode.add_argument("--install", action="store_true",
@@ -271,6 +291,8 @@ def main():
     mode.add_argument("--verify", action="store_true",
                       help="read back flash and check the selected patch is running")
     args = parser.parse_args()
+    if args.meters and args.motion:
+        parser.error("--meters requires the compact bass bank on the first Lich")
     if args.replace and not (args.motion and args.install):
         parser.error("--replace requires --motion --install")
     midi_in, midi_out = rtmidi.MidiIn(), rtmidi.MidiOut()
@@ -280,7 +302,9 @@ def main():
         midi_in.ignore_types(sysex=False)
         midi_in.open_port(source)
         midi_out.open_port(destination)
-        if args.backup:
+        if args.meters:
+            meters(midi_in, midi_out, args.channel)
+        elif args.backup:
             records, active = slots(midi_in, midi_out, args.channel)
             if args.slot not in records:
                 raise ValueError("Slot is empty or unknown")

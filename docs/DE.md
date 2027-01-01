@@ -10,7 +10,7 @@ Für einen zweiten Lich gibt es [Licher Motion](MOTION.md) mit zwei Theremin-Kan
 
 Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. **Für den Standalone-Betrieb speicherst du alle zehn Sounds zusammen auf Flash-Platz 1.** Die Werksfirmware bleibt erhalten.
 
-1. Lade [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) herunter. Entpacke die Datei und öffne PowerShell im Ordner mit `requirements.txt`. Bei einem Git-Klon oder dem automatischen GitHub-Quellarchiv musst du die Bank zuerst mit `python tools/build.py compact` bauen.
+1. Für die Belegung mit Groove und Duck klone das Projekt, öffne PowerShell im Ordner mit `requirements.txt` und baue die Bank mit `python tools/build.py compact`. Das [Release-Archiv](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) enthält die Bank und Anleitung der jeweiligen Veröffentlichung. Ältere Versionen belegen C und D anders.
 2. Installiere Python 3.12 in der 64-Bit-Version. Richte die MIDI-Bibliothek einmalig ein.
 
 ```powershell
@@ -56,19 +56,19 @@ Für den zusätzlichen Datenvergleich USB ohne erneuten Neustart anschließen un
 | Lich CV OUT 2 | East Beast **VCA MOD** |
 | Lich OUT L und R | TR-8S EXT IN L und R oder Mischpult |
 
-**VCA MOD** steuert die Lautstärke mit der Licher-Hüllkurve. ENV IN am East Beast löst dessen interne Hüllkurve aus. Lass IN R für den Anfang frei. Dieser Eingang ist für Tonhöhen-CV reserviert.
+**VCA MOD** steuert die Lautstärke mit der Licher-Hüllkurve. ENV IN am East Beast löst dessen interne Hüllkurve aus. Die Bassbank ignoriert IN R.
 
 ## Vom Bass zum Drop
 
-1. Starte mit A und B auf 9 Uhr, C auf 10 Uhr und D mittig. Spiele kurze Noten und drehe die Abhöre langsam auf.
+1. Starte mit A und B auf 9 Uhr, C und D ganz links. Spiele kurze Noten und drehe die Abhöre langsam auf.
 2. Drehe **PATCH** eine Rastung nach rechts zu **2 Sub**. Drücke das Rad dabei nicht. Die Druckfunktion gehört zur Werkssoftware und kann einen anderen Patch laden.
-3. Stelle mit **C** die Ausklingzeit zwischen den Noten ein. Ganz links sind es etwa 35 ms, mittig 225 ms und ganz rechts 1,56 Sekunden.
-4. Öffne mit **A** das Filter und verlängere die Hüllkurve. Drehe **B** auf, bis der Effekt einsetzt. Mit **D** stellst du den Charakter des jeweiligen Presets ein. Für einen wilden Aufbau probiere 6 Acid, 7 Slice oder 9 Orbit mit A und B weit rechts.
-5. Tippe auf **Taste 2**. Die Effekte klingen schnell ab und die Hüllkurve fällt auf die Grundlänge von C zurück. Die zweite LED leuchtet. Noch einmal tippen holt den Aufbau zurück.
+3. Öffne mit **A** das Filter und verlängere die Hüllkurve. A verändert auch die Klangfarbe je nach Preset. Drehe **B** auf, bis der Effekt einsetzt.
+4. **C** öffnet das Filter zusätzlich. **D** senkt die Hüllkurve am VCA ab. Die großen Regler und die über die kleinen Regler abgeschwächten CVs werden im Modul addiert. Ab der Mittelstellung von C oder D ist die jeweilige Wirkung bereits voll erreicht.
+5. Tippe auf **Taste 2**. Drop nimmt Effekte, Groove und Absenkung heraus. Die Hüllkurve fällt auf die Grundlänge zurück. Die zweite LED leuchtet. Noch einmal tippen holt den Aufbau zurück.
 
-**Ohne Theremin** hältst du Taste 1 und drehst B über etwa 80 Prozent für die virtuelle Lautstärke und D über die Mitte für die Tonhöhe. Nach dem Loslassen holst du die bisherigen Werte ab, indem du B und D über die alten Positionen drehst. C bleibt durchgehend aktiv.
+**Taste 1 halten** legt die Grundlänge auf C und das [Klangdetail des Presets](PLAYING.md#preset-and-cv-map) auf D. Drehe zum Einstellen die kleinen Abschwächer C und D zu, damit die externe Modulation die Werte nicht mitverstellt. Die großen Regler greifen, sobald du den bisherigen Wert überquerst. C startet bei 35 % (etwa 100 ms), D bei 50 %. Ganz links sind es 35 ms, mittig 225 ms und ganz rechts 1,56 Sekunden Grundlänge. Lass Taste 1 los, drehe die großen Regler wieder auf die bisherigen Positionen und öffne die Abschwächer. Die Einstellungen bleiben beim Presetwechsel erhalten und beginnen nach einem Neustart wieder bei den Startwerten.
 
-**Mit dem Etherwave Plus** geht Pitch an IN R und Volume nach Wahl an einen der Eingänge A bis D. Drehe zuerst den kleinen Abschwächer zu und stelle den großen Regler niedrig ein. Öffne den Abschwächer dann langsam. Die kleinen Regler beeinflussen nur die eingehende Spannung. Für musikalische Beispiele siehe die [Spielanleitung](PLAYING.md#etherwave-plus).
+**Mit [Licher Motion](MOTION.md)** gehen die aufbereiteten Handspannungen an A und B. Verbinde OUT L mit C und OUT R mit D. Mit den kleinen Reglern stellst du die Tiefe ein. 5 V an D reduzieren die VCA-Steuerspannung auf 15 %. Die Hüllkurve bleibt in Spielpausen geschlossen.
 
 ## Lizenz
 

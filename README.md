@@ -1,6 +1,6 @@
 # Licher
 
-**Ten bass sounds, one envelope and stereo effects for the [Befaco Lich](https://www.befaco.org/lich/).** Plug in a mono synth, set the length of your bass notes with **C**, then turn **A** and **B** up together. Tap **Button 2** on the downbeat to clear the effects and return to your base release. Everything runs on the module.
+**Ten bass sounds, one envelope and stereo effects for the [Befaco Lich](https://www.befaco.org/lich/).** Plug in a mono synth, set the length of your bass notes with **Shift + C**, then turn **A** and **B** up together. Tap **Button 2** on the downbeat to clear the effects and return to your base release. Everything runs on the module.
 
 [Listen to all ten presets](https://github.com/CalmyJane/Licher/releases/latest/download/Licher-demo.wav) · [Deutsch](docs/DE.md) · [Playing guide](docs/PLAYING.md) · [Build and modify](docs/BUILD.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
@@ -12,7 +12,7 @@ The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line.
 
 **Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit in one OWL patch. **For a standalone rig, install to flash and test a cold start.** A RAM test disappears when power is removed.
 
-1. Choose [Licher.zip](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) from the [latest release](https://github.com/CalmyJane/Licher/releases/latest), extract it and open PowerShell in the folder containing `requirements.txt`. The ZIP includes the tested patch and its source. If you cloned the repo or picked GitHub's automatic source archive, [build once](docs/BUILD.md#build-from-source) first.
+1. For the Groove and Duck controls below, clone the repo and [build the compact bank](docs/BUILD.md#build-from-source). Open PowerShell in the folder containing `requirements.txt`. The [release ZIP](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) includes the bank and guide from that release. Earlier releases use C for release and D for detail.
 2. Use 64-bit Python 3.12. Install the MIDI dependency once.
 
 ```powershell
@@ -56,16 +56,17 @@ For an additional read-only check, reconnect USB without a second restart and ru
 | Lich CV OUT 1 | Synth filter modulation input |
 | Lich CV OUT 2 | VCA control input, **VCA MOD** on the East Beast |
 
-Start with **A** and **B** at 9 o'clock, **C** at 10 and **D** at noon. Leave IN R empty unless you have pitch CV. Play short notes, raise the monitoring level slowly and turn **PATCH** one click right from 1 to 2 for the sub-octave.
+Start with **A** and **B** at 9 o'clock, **C** and **D** fully down. The bass bank ignores IN R. Play short notes, raise the monitoring level slowly and turn **PATCH** one click right from 1 to 2 for the sub-octave.
 
 - **PATCH** selects 0–9 in either direction. Turn without pressing. A press belongs to OpenWare and can switch away from Licher.
-- **A** opens the filter, raises sustain and extends the release. **B** brings in the effect. **C** sets the base release from about 35 ms to 1.56 s. **D** changes with the preset.
-- **Button 2** toggles Drop. The second LED stays lit while Drop is active. Tap again to bring the build back.
-- **Button 1** gives you [virtual theremin controls](docs/PLAYING.md#playing-without-a-theremin) on B and D. C stays live.
+- **A** opens the filter, changes timbre, raises sustain and extends the release. **B** brings in the effect.
+- **C** adds to the filter CV and **D** ducks the VCA envelope. Try [Motion](docs/MOTION.md) OUT L into C and OUT R into D. Use the small attenuators for depth. Both reach full modulation at 5 V.
+- **Button 2** toggles Drop, bypassing the effects and C/D modulation. The second LED stays lit while Drop is active. Tap again to bring the build back.
+- Hold **Button 1** for [release on C and detail on D](docs/PLAYING.md#playing-without-a-theremin).
 
 ## Presets
 
-| Demo | Digit | Sound | D |
+| Demo | Digit | Sound | Shift + D |
 | --- | --- | --- | --- |
 | 0:00 | 0 Clean | Unity audio with envelope and filter CV still active | Filter movement |
 | 0:06 | 1 Dub | Dotted stereo echoes and reverb | Delay drift |

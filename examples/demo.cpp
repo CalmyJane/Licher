@@ -62,12 +62,23 @@ void render(std::ostream& out, unsigned digit) {
   Performance panel;
   Effects fx(rate);
   Bass bass;
-  Inputs in{0.12f, 0.12f, 0.37f, detail[digit], false, false, false, false};
+  Inputs in{0.12f, 0.12f, 0, 0, false, false, false, false};
   while (static_cast<unsigned>(panel.mode()) != digit) {
     in.encoderStep = 1;
     panel.update(in, dt);
   }
   in.encoderStep = 0;
+  // Set release and detail via Shift, then pick both offsets up at zero.
+  in.shift = true;
+  for (int i = 0; i < 12; ++i) panel.update(in, dt);
+  in.c = in.d = 1;
+  panel.update(in, dt);
+  in.c = 0.37f;
+  in.d = detail[digit];
+  panel.update(in, dt);
+  in.shift = false;
+  for (int i = 0; i < 12; ++i) panel.update(in, dt);
+  in.c = in.d = 0;
   for (int k = 0; k < seconds * blocksPerSecond; ++k) {
     const float t = float(k) / blocksPerSecond;
     in.a = in.b = 0.12f + 0.88f * unit((t - 0.75f) / 2.4f);

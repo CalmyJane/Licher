@@ -21,21 +21,21 @@ Leave East Beast ENV IN empty. It takes a gate to trigger the internal envelope.
 ## First bass line
 
 1. Leave IN R, GATE IN 2 and the four CV inputs empty. Give the East Beast some volume, use low-pass mode, lower the cutoff and add a little filter modulation.
-2. Set A and B to 9 o'clock, C to 10 and D to noon. [Install Licher](../README.md#load-licher) if needed.
+2. Set A and B to 9 o'clock, C and D fully down. [Install Licher](../README.md#load-licher) if needed.
 3. Play a sequence of short notes. LED 1 should follow the gates. Slowly raise the TR-8S input level. If notes run together, shorten the gates and turn A down.
-4. With A and B low, set the length of the gaps between bass notes using C. Build with A, then B. Tap Button 2 on the downbeat. The effects fall away and the release returns to C. Tap again to restore the current settings.
+4. With A and B low, set the length of the gaps between bass notes using Shift + C. Build with A, then B. Tap Button 2 on the downbeat. The effects fall away and the release returns to its base time. Tap again to restore the current settings.
 
 ## Controls
 
 | Control | What it does |
 | --- | --- |
 | Top PATCH encoder | Turn right for the next sound or left for the previous one. The bank starts on 1 (Dub) and wraps between 9 and 0 in either direction. Turn only, no click needed |
-| A · Energy | Opens the filter, raises sustain and adds a preset-specific extension to C |
+| A · Energy | Opens the filter, changes the preset's timbre, raises sustain and extends the release |
 | B · Amount | Brings in the preset's main effect. In Dub it controls stereo delay, feedback and reverb |
-| C · Release | Sets the base release on every sound, including during Drop and Shift |
-| D · Detail | Shapes a different part of each sound, listed below |
-| Button 1 · Shift | Hold to use B and D as virtual theremin hands |
-| Button 2 · Drop | Toggles Drop. LED 2 stays on while dropped, even across presets |
+| C · Groove | Adds positive CV to the filter output even while holding a note |
+| D · Duck | Multiplies the VCA envelope by a gain between 100% and 15% |
+| Button 1 · Shift | Hold to adjust base release on C and preset detail on D |
+| Button 2 · Drop | Clears effects and bypasses Groove and Duck. LED 2 stays on while dropped, even across presets |
 | Hold 1, tap 2 | Also advances to the next sound |
 | Hold both | Scrolls after a short pause. Release either button on the digit you want |
 
@@ -43,28 +43,30 @@ All ten sounds live inside one OWL patch. **Turn PATCH without pressing it.** Th
 
 ## Preset and CV map
 
-The four CV inputs follow their knobs. **C sets the release after the gate closes.** At minimum, one quarter, noon, three quarters and maximum, the base times are about 35, 59, 225, 676 and 1,555 ms respectively (to roughly −43 dB). A adds time progressively, from up to 320 ms on Pluck to 1.65 s on Bloom. During Drop the extra time is zero. Use short gates to hear release clearly. If CV OUT 2 is patched to ENV IN, move it to VCA MOD to hear Licher's envelope directly.
+The [Lich panel](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=4) sums each large knob with its attenuated CV input. C and D reach their full effect at half scale (nominal 5 V). Keep both large knobs fully down when using **Motion OUT L → C** and **OUT R → D**. Open the small C knob first. Keep A and the synth cutoff low enough for the accents to open the filter. The total filter command is capped at about 5 V. Raise the small D knob gradually. At 0 V the VCA follows the original envelope, at 5 V it receives 15% of that envelope. D never opens a silent VCA.
 
-On 1–9 the driven input supplies the centered bass. As A and B rise together, the effects become more pronounced. Pitch also affects filter CV. Start with low monitoring levels when testing a new combination.
+**Shift + C sets the release after the gate closes.** At minimum, one quarter, noon, three quarters and maximum, the base times are about 35, 59, 225, 676 and 1,555 ms respectively (to roughly −43 dB). A adds time progressively, from up to 320 ms on Pluck to 1.65 s on Bloom. During Drop the extra time is zero. Use short gates to hear release clearly. If CV OUT 2 is patched to ENV IN, move it to VCA MOD to hear Licher's envelope directly.
 
-| Digit | B | D | High A and B | Pitch on IN R |
+On 1–9 the driven input supplies the centered bass. As A and B rise together, the effects become more pronounced. A also sweeps the timbre parameter in the last column. Start with low monitoring levels when testing a new combination.
+
+| Digit | B | Shift + D | High A and B | A timbre |
 | --- | --- | --- | --- | --- |
 | 0 Clean | Envelope to filter | Filter movement | More CV movement, unity audio | Filter cutoff |
 | 1 Dub | Dotted echoes + room | Delay drift and stereo motion | Wobbling, long feedback trails | Echo and room brightness |
 | 2 Sub | Mono sub-octave | Sub brightness | Saturated octave fuzz | Sub harmonics |
 | 3 Reese | Detuned layers | Beating rate | Second pair sweeps in the opposite direction | Detune width |
 | 4 Pluck | Resonator + eighth echoes | Fine tuning | Brighter ringing strings | Resonator tuning |
-| 5 Bloom | Shimmer + long reverb | Shimmer level | Shimmer climbs from one to two octaves at center pitch | Shimmer interval |
+| 5 Bloom | Shimmer + long reverb | Shimmer level | Rising shimmer and longer tails | Shimmer interval |
 | 6 Acid | Envelope wah | Resonance | Overdriven resonant sweeps | Peak frequency |
 | 7 Slice | Stutter mix | 2, 4, 8 or 16 slices per beat | Short gates with alternating faster repeats | Playback rate |
 | 8 Crush | Digital grit + short repeats | 11 down to 3 bits | Heavy wavefolding and slower sampling | Sample rate |
 | 9 Orbit | Ring modulation + echoes | Stereo phase | Frequency-modulated square-like carrier | Carrier frequency |
 
-Try a simple low single-oscillator bass on 2. Bring B up slowly and use the volume hand on D for the edge of the sub. On 7, set C near 10 o'clock, D just past noon and turn A and B up together for octave jumps. On 9, use the volume hand on B to morph into metallic echoes while sweeping the pitch antenna. Tap Button 2 to clear the repeats.
+Try a simple low single-oscillator bass on 2. Bring B up slowly and sweep A to change the edge of the sub. On 7, set Shift + D just past noon and turn A and B up together for octave jumps. On 9, use the volume hand on B to morph into metallic echoes while sweeping the pitch antenna on A. Tap Button 2 to clear the repeats.
 
 ## Playing without a theremin
 
-Set A and B first. Hold Shift and sweep **B** through 80% (roughly 3 o'clock) to catch the virtual volume. It scales the effects controlled by B. Sweep D through noon to catch virtual pitch. Release Shift and turn B and D back through their previous positions to regain Amount and Detail. Each setting stays put until the knob reaches or crosses it. The small knobs by the CV jacks attenuate incoming voltage before it sums with A–D.
+Use A and B directly. To edit the Shift page, turn down the small C and D attenuators so live CV cannot change the settings. Hold **Button 1** and sweep **C** through 35% for release (about 100 ms by default) and **D** through noon for detail. Each control takes over when it crosses its stored value. Release the button, return C and D to their previous positions to regain control, then bring the attenuators back up. Both settings survive preset changes and return to defaults at startup.
 
 ## Timing
 
@@ -72,7 +74,7 @@ Dub starts with dotted eighths at 124 BPM. Pluck uses eighths and shorter envelo
 
 ## Etherwave Plus
 
-Pitch CV (nominal −2.5 to +4.5 V) always goes to the DC-coupled IN R. It adds to the virtual pitch setting. Start with Shift + D at noon. Only IN L enters the audio path. For volume CV (0 to +10 V), choose any of CV A–D. Start the corresponding large knob low for headroom and open the small attenuator gradually. Move the cable to change the destination. Other compatible CV sources can use the remaining jacks. Physical theremin testing is pending. See the [Moog guide](https://api.moogmusic.com/sites/default/files/2018-09/Etherwave_Plus_Manual_Full.pdf#page=5) and [OWL voltage input notes](https://www.openwarelab.org/Faust/).
+Send pitch and volume to IN L and IN R of [Motion on the second Lich](MOTION.md). Patch Motion CV OUT 1 to A and CV OUT 2 to B. Start both large knobs low for headroom and open the small attenuators gradually. Swap cables to exchange destinations. **The bass bank ignores IN R.** With no theremin, close the small A attenuator because Motion maps 0 V on its pitch input to about 3.6 V.
 
 ## USB ports
 

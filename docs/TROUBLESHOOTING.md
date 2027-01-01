@@ -42,13 +42,19 @@ Before replacing a different Licher bank, `--install` saves its verified binary 
 
 | Symptom | Next check |
 | --- | --- |
-| Silence | Turn PATCH to 0. Check the synth on IN L, both output cables, the mixer and the external VCA. IN R is reserved for pitch. |
-| C seems inactive | Use short gates on Gate In 1. Check LED 1 and route CV Out 2 to VCA MOD. With A low, try C fully left and then at noon. A held gate cannot enter release. |
+| Silence | Turn PATCH to 0. Check the synth on IN L, both output cables, the mixer and the external VCA. IN R is ignored. Turn D fully down. |
+| Groove is weak or missing | Turn off Drop. Patch Motion OUT L to C and CV OUT 1 of the bass bank to FILTER MOD. Keep the big C knob fully left, lower A and the synth cutoff, then open the small C attenuator and the synth's filter modulation depth. Check Motion LED 2 for clock. Earlier banks used C for release. |
+| VCA stays low | Turn the big D knob fully down. Bring the small D attenuator up slowly. Half scale already gives maximum reduction. Check that CV OUT 2 goes to VCA MOD. |
+| Release seems inactive | Use short gates on Gate In 1. Turn A down and close the small C attenuator. Hold Button 1 and sweep C through its previous setting. A held gate cannot enter release. |
 | B sounds dry | Check whether LED 2 is lit. Tap Button 2 to exit Drop and select a preset other than 0. |
-| B or D seems stuck after Shift | Sweep through the position used before Shift to pick the control up again. |
+| C or D seems stuck after Shift | Sweep through the position used before Shift to pick the control up again. Incoming CV affects both pages, so close both attenuators before editing. |
 | Knob by a CV jack has no effect | The small control attenuates the incoming signal. With no cable, use the large knob. |
 | Digit or dot changes unexpectedly | Turn PATCH slowly without pressing. The host briefly changes the dot during its own slot preview. Hold 1 and tap 2 as a fallback. |
 | Slice is out of sync | Send one pulse per quarter note to Gate In 2. A raw MIDI clock stream has a different rate. |
+
+### Check the modulation path
+
+Connect the first Lich by USB-B and run `tools/lich.py --meters` with the MIDI Python environment while playing. The current compact bank reports one second of minimum and maximum values as percentages of the nominal 10 V range. C and D include the large knob positions and the attenuated inputs. F and V are the requested filter and VCA voltages before conversion to analog. For example, `C000-045` means a swing of roughly 0 to 4.5 V at the control. This cannot measure the physical output jacks. If C moves while F stays at 50%, lower A and the C offset to leave room for accents.
 
 ## Hardware observation
 

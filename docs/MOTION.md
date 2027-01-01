@@ -11,10 +11,14 @@ Motion ist ein eigenständiger OWL-Patch für einen zweiten Befaco Lich. Die Bas
 | East Beast CLOCK OUT | Motion GATE IN 1 | Ein Impuls pro Schritt |
 | Motion CV OUT 1 | Licher A | Pitch-Hand steuert Energy |
 | Motion CV OUT 2 | Licher B | Volume-Hand steuert Effektanteil |
-| Motion OUT L | z. B. Licher C | Groove mit unterschiedlich starken Akzenten, nominal 0–5 V |
-| Motion OUT R | z. B. Licher D | Freier LFO, nominal 0–5 V |
+| Motion OUT L | Licher C | Groove öffnet das Filter auch bei gehaltenen Noten, nominal 0–5 V |
+| Motion OUT R | Licher D | Freier LFO senkt die VCA-Hüllkurve rhythmisch ab, nominal 0–5 V |
 
-Am ersten Lich bleiben East Beast MAIN OUT auf IN L, der Notengate auf GATE IN 1 und die Rückwege zu FILTER MOD und VCA MOD bestehen. IN R kann frei bleiben. **C der ursprünglichen Bassbank steuert weiterhin die Ausklingzeit, auch beim Drop.** Zuerst den kleinen C-Regler ganz schließen und den Groove vorsichtig dazumischen. D wirkt je nach [Basspreset](PLAYING.md#preset-and-cv-map) unterschiedlich.
+Am ersten Lich bleiben East Beast MAIN OUT auf IN L, das Notengate auf GATE IN 1 und die Rückwege zu FILTER MOD und VCA MOD bestehen. IN R wird ignoriert. Für diese Belegung brauchst du die [Bassbank mit Groove und Duck](DE.md#vom-bass-zum-drop). In älteren Versionen ändert C nur die Ausklingzeit.
+
+**Erster Test mit beiden Lichs** – Stelle an Lich 1 die großen Regler C und D ganz nach links, A niedrig und Drop aus. Schließe zunächst beide kleinen Abschwächer. Halte einen Ton, wähle am East Beast einen tiefen Cutoff und öffne FILTER MOD etwas. Drehe zuerst den kleinen C-Regler auf und mische danach D dazu. Bei 5 V ist die maximale Modulation erreicht. Hohe Grundwerte von A oder C lassen dem Filter weniger Platz für Akzente.
+
+Wenn beide CV OUTs LFOs liefern, prüfe den geladenen OWL-Patch. Auch der [Ping-Pong-Delay des Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=6) hat zwei LFO-Ausgänge. Wähle den Speicherplatz von Motion und drücke PATCH einmal zum Laden. Innerhalb von Motion genügt Drehen.
 
 Die beiden Hand-Ausgänge liefern nominell 0 bis etwa +10 V. Sie arbeiten unabhängig von Groove und LFO. Bei 0 V am Pitch-Eingang liegen ungefähr 3,6 V an CV OUT 1 an, auch ohne eingestecktes Theremin. Ein invertierter Volume-Kanal gibt bei 0 V Eingang den Maximalwert aus. Den Abschwächer am Ziel bei unbenutzten Kanälen schließen. Die Skalierung ist für Gesten gedacht. Sie verändert die 1-V/Oktave-Kennlinie.
 

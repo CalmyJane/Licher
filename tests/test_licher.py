@@ -48,7 +48,7 @@ class LicherTests(unittest.TestCase):
         data = owl.PATCH.read_bytes()
         owl.validate_patch(data)
         # Catch a stale build of the original level-only patch.
-        for label in (b"Energy", b"Amount", b"Release", b"Detail", b"Filter>", b"Envelope>"):
+        for label in (b"Energy", b"Amount", b"Groove", b"Duck", b"Filter>", b"Envelope>"):
             self.assertIn(label + b"\0", data)
         for wrong in (data[:-1], b""):
             with self.assertRaises(ValueError):
@@ -73,6 +73,23 @@ class LicherTests(unittest.TestCase):
         for names in ([], ["Other"], ["OWL-LICH 1", "OWL-LICH 2"]):
             with self.assertRaises(ValueError):
                 lich.port(names)
+
+    @patch("builtins.print")
+    @patch("lich.time.sleep")
+    @patch("lich.request")
+    def test_read_only_bass_meters(self, request, sleep, output):
+        status = "Licher BASS M7 preset 1 C000-045 D000-050 F005-046 V000-080"
+        request.side_effect = ["Licher", "CPU: 10%", status]
+        lich.meters(None, None, 1)
+        self.assertEqual([call.args[2] for call in request.call_args_list], [1, 0x24, 0x22])
+        output.assert_any_call(status)
+        sleep.assert_called_once_with(1.05)
+        request.side_effect = ["LicherMotion"]
+        with self.assertRaisesRegex(ValueError, "bass bank"):
+            lich.meters(None, None, 1)
+        request.side_effect = ["Licher", "CPU: 10%", "Licher BASS 1"]
+        with self.assertRaisesRegex(ValueError, "No meter report"):
+            lich.meters(None, None, 1)
 
     @patch("builtins.print")
     @patch("lich.time.sleep")

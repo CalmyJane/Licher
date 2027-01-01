@@ -2,7 +2,6 @@
 // startup, program header and DSP as the regular OwlProgram build.
 #include "ProgramVector.h"
 #include "OpenWareMidiControl.h"
-#include "ServiceCall.h"
 #include "Display.hpp"
 #include "Encoder.hpp"
 #include "Effects.hpp"
@@ -34,6 +33,24 @@ static float sample(int32_t value) {
 static int32_t output(float value) {
   return int32_t(std::clamp(value * 8388608.0f, -8388608.0f, 8388607.0f));
 }
+
+// One-second ranges in percent of the nominal 10 V panel scale. A single
+// MIDI snapshot would usually miss the short peak of a clocked accent.
+struct Range {
+  float lo = 1, hi = 0;
+  void add(float x) { lo = std::min(lo, x); hi = std::max(hi, x); }
+  static void percent(char* p, float x) {
+    const unsigned n = unsigned(100 * x + 0.5f);
+    p[0] = '0' + n / 100;
+    p[1] = '0' + n / 10 % 10;
+    p[2] = '0' + n % 10;
+  }
+  void report(char* p) {
+    percent(p, lo);
+    percent(p + 4, hi);
+    *this = {};
+  }
+};
 
 int main() {
   ProgramVector* pv = getProgramVector();
@@ -69,29 +86,23 @@ int main() {
   pv->registerPatch("Licher", 2, 2);
   pv->registerPatchParameter(PARAMETER_A, "Energy");
   pv->registerPatchParameter(PARAMETER_B, "Amount");
-  pv->registerPatchParameter(PARAMETER_C, "Release");
-  pv->registerPatchParameter(PARAMETER_D, "Detail");
+  pv->registerPatchParameter(PARAMETER_C, "Groove");
+  pv->registerPatchParameter(PARAMETER_D, "Duck");
   pv->registerPatchParameter(PARAMETER_F, "Filter>");
   pv->registerPatchParameter(PARAMETER_G, "Envelope>");
-  int32_t io = 0, is = 0;
-  void* args[] = {(void*)"IO", &io, (void*)"IS", &is};
-  pv->serviceCall(OWL_SERVICE_GET_PARAMETERS, args, 4);
-  const float offset = is ? io / 65535.f : -0.0022f;
-  const float slope = is ? is / 65535.f : -10.75f;
   const int frames = pv->audio_blocksize;
   float l[128], r[128];
-  static char status[] = "Licher BASS 1";
-  auto previous = licher::Preset::Count;
+  static char status[] = "Licher BASS M7 preset 1 C000-000 D000-000 F000-000 V000-000";
+  static_assert(sizeof(status) <= 62); // OpenWare MIDI program message
+  status[13] = core == 0xc27 ? '7' : '4';
+  Range c, d, filter, vca;
+  int report = 48000;
   for (;;) {
     pv->programReady();
-    float sum = 0;
-    for (int i = 0; i < frames; ++i) {
-      l[i] = sample(pv->audio_input[2*i]);
-      sum += sample(pv->audio_input[2*i+1]);
-    }
+    for (int i = 0; i < frames; ++i) l[i] = sample(pv->audio_input[2*i]);
     auto parameter = [pv](int i) { return licher::unit(pv->parameters[i] / 4096.f); };
     const licher::Inputs in{parameter(0), parameter(1), parameter(2), parameter(3),
-      pin(1, 9), pin(2, 12), pin(0, 15), pin(3, 2), (sum / frames - offset) * slope,
+      pin(1, 9), pin(2, 12), pin(0, 15), pin(3, 2),
       encoder.read(gpio)};
     const auto s = panel.update(in, frames / 48000.f);
     pv->setPatchParameter(PARAMETER_F, int16_t(s.filter * 4096));
@@ -99,10 +110,18 @@ int main() {
     pv->setButton(BUTTON_A, in.gate || panel.isShifted(), 0);
     pv->setButton(BUTTON_B, panel.secondLed(), 0);
     licher::Digit::encode(s.preset).show(gpio);
-    if (s.preset != previous) {
-      previous = s.preset;
-      status[sizeof(status)-2] = '0' + static_cast<unsigned>(s.preset);
+    c.add(in.c);
+    d.add(in.d);
+    filter.add(s.filter);
+    vca.add(s.envelope);
+    if ((report -= frames) <= 0) {
+      status[22] = '0' + static_cast<unsigned>(s.preset);
+      c.report(status + 25);
+      d.report(status + 34);
+      filter.report(status + 43);
+      vca.report(status + 52);
       pv->message = status;
+      report += 48000;
     }
     fx.render(l, r, frames, s);
     for (int i = 0; i < frames; ++i) {
