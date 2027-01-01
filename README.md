@@ -10,7 +10,7 @@ The one-minute stereo WAV uses the actual Licher DSP with a synthetic bass line.
 
 ## Load Licher
 
-**Tested on** a Cortex-M7 Lich with stock OpenWare v22.5.0, 48 kHz and 32 frames per block. The older Cortex-M4 is untested. All ten sounds fit in one OWL patch. **For a standalone rig, install to flash and test a cold start.** A RAM test disappears when power is removed.
+**Tested on** a Cortex-M7 Lich at 48 kHz and 32 frames per block. The bass installer supports stock OpenWare v22.5.0 and [v23.0.0](https://github.com/RebelTechnology/OpenWare/releases/tag/v23.0.0). The current Groove and Duck bank passed RAM and flash verification on v23.0.0. The bass bank is untested on the older Cortex-M4. All ten sounds fit in one OWL patch. **For a standalone rig, install to flash and test a cold start.** A RAM test disappears when power is removed.
 
 1. For the Groove and Duck controls below, clone the repo and [build the compact bank](docs/BUILD.md#build-from-source). Open PowerShell in the folder containing `requirements.txt`. The [release ZIP](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) includes the bank and guide from that release. Earlier releases use C for release and D for detail.
 2. Use 64-bit Python 3.12. Install the MIDI dependency once.
@@ -26,7 +26,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tools/lich.py
 ```
 
-4. Look for `Firmware: Lich v22.5.0`. Keep rack power and USB connected. The next command **interrupts audio and writes flash slot 1**. It accepts a confirmed empty 8 MiB store or an existing Licher bank in slot 1. It refuses to overwrite a different patch. The system firmware, bootloader and calibration settings stay unchanged.
+4. Look for `Firmware: Lich v22.5.0` or `Firmware: Lich v23.0.0`. Keep rack power and USB connected. The next command **interrupts audio and writes flash slot 1**. It accepts a confirmed empty 8 MiB store or an existing Licher bank in slot 1. It refuses to overwrite a different patch. The system firmware, bootloader and calibration settings stay unchanged.
 
 ```powershell
 .\.venv\Scripts\python.exe tools/lich.py --install

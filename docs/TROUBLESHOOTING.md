@@ -16,7 +16,7 @@ Turn the monitor level down before changing cables or reloading a patch. Running
 | Missing `build/patch/Licher.bin` | A Git checkout and GitHub's automatic source archives require a [compact build](BUILD.md#build-from-source). |
 | Expected one OWL-LICH MIDI port | Power the rack, connect USB-B with a data cable and leave exactly one Lich attached. Check that the OS sees both MIDI directions. |
 | Port busy, stuck opening, or no reply | Close other MIDI applications, reconnect USB-B and retry the status check. Use the module's channel on both commands, for example `--channel 2`. |
-| Unexpected device or bootloader | Stop. Boot normally into stock Lich firmware. The slot tools target v22.5.0 at 48 kHz, 24 bits and up to 128 frames per block. |
+| Unexpected device or bootloader | Stop. Boot normally into stock Lich firmware. The bass slot tools support v22.5.0 and v23.0.0 at 48 kHz, 24 bits and up to 128 frames per block. |
 | Slot 1 is occupied or storage is uncertain | The installer will only update Licher or use confirmed empty storage. Preserve factory or custom patches. Use `--load-ram` for a temporary audition. |
 | Invalid SysEx checksum | The module rejected the transfer. Check USB, try a direct port and retry a fresh RAM load with monitoring low. |
 | Invalid checksum after RUN | The module accepted the transfer but rejected the copy to program memory. Stop repeated retries and investigate persistent failures before writing anything to flash. |

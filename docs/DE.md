@@ -8,7 +8,7 @@ Für einen zweiten Lich gibt es [Licher Motion](MOTION.md) mit zwei Theremin-Kan
 
 ## Auf die Lich laden
 
-Getestet mit der Cortex-M7-Version der Befaco Lich, OpenWare v22.5.0 und 48 kHz. Die ältere M4-Platine ist ungetestet. **Für den Standalone-Betrieb speicherst du alle zehn Sounds zusammen auf Flash-Platz 1.** Die Werksfirmware bleibt erhalten.
+Der Installer unterstützt OpenWare v22.5.0 und v23.0.0. Die Bassbank mit Groove und Duck wurde auf einem Befaco Lich mit Cortex-M7, v23.0.0 und 48 kHz im Arbeitsspeicher und im Flash geprüft. Auf der älteren M4-Platine ist die Bassbank ungetestet. **Für den Standalone-Betrieb speicherst du alle zehn Sounds zusammen auf Flash-Platz 1.** Die Werksfirmware bleibt erhalten.
 
 1. Für die Belegung mit Groove und Duck klone das Projekt, öffne PowerShell im Ordner mit `requirements.txt` und baue die Bank mit `python tools/build.py compact`. Das [Release-Archiv](https://github.com/CalmyJane/Licher/releases/latest/download/Licher.zip) enthält die Bank und Anleitung der jeweiligen Veröffentlichung. Ältere Versionen belegen C und D anders.
 2. Installiere Python 3.12 in der 64-Bit-Version. Richte die MIDI-Bibliothek einmalig ein.
@@ -24,7 +24,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tools/lich.py
 ```
 
-4. Prüfe, dass `Firmware: Lich v22.5.0` erscheint. Der nächste Befehl unterbricht den Ton und **schreibt auf Flash-Platz 1**. Das funktioniert bei nachweislich leerem 8-MiB-Speicher oder wenn dort bereits Licher liegt. Fremde Patches werden nicht überschrieben. Lass Rack und USB während des Vorgangs eingeschaltet und verbunden.
+4. Prüfe, dass `Firmware: Lich v22.5.0` oder `Firmware: Lich v23.0.0` erscheint. Der nächste Befehl unterbricht den Ton und **schreibt auf Flash-Platz 1**. Das funktioniert bei nachweislich leerem 8-MiB-Speicher oder wenn dort bereits Licher liegt. Fremde Patches werden nicht überschrieben. Lass Rack und USB während des Vorgangs eingeschaltet und verbunden.
 
 ```powershell
 .\.venv\Scripts\python.exe tools/lich.py --install

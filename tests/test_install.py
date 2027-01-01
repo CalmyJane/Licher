@@ -192,12 +192,24 @@ class InstallTests(unittest.TestCase):
                     lich.persistent(board, board, 1, False, True, 3)
             self.assertEqual(board.commands, [0x18] * 4)
 
-    def test_motion_v23_is_independent_of_bass(self):
+    def test_bass_v23_install_verify_and_guard(self):
         board = Device()
         board.version = b"Lich v23.0.0"
-        with self.assertRaises(ValueError):
-            lich.persistent(board, board, 1, True)
-        self.assertEqual(board.commands, [])
+        board.status = b"CPU: 13% Memory: 429440 Overruns: 1"
+        lich.persistent(board, board, 1, True)
+        self.assertEqual(board.saved, self.data)
+        board.commands.clear()
+        lich.persistent(board, board, 1, False)
+        self.assertEqual(board.commands, [0x18])
+        for unsupported in (b"Lich v22.5.rc4", b"Lich v23.1.0", b"OWL Lich3 Boot v22.5.0"):
+            board.version = unsupported
+            with self.assertRaises(ValueError):
+                lich.persistent(board, board, 1, True)
+            self.assertEqual(board.commands, [0x18])
+
+    def test_motion_v23(self):
+        board = Device()
+        board.version = b"Lich v23.0.0"
         motion = self.local.with_name("LicherMotion.bin")
         image = bytearray(self.data)
         image[28:41] = b"LicherMotion\0"

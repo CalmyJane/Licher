@@ -8,7 +8,8 @@ import zlib
 
 from owl import MOTION, PATCH, decode, number, ram_messages, upload, validate_patch, word
 
-MOTION_FIRMWARE = ("Lich v22.5.rc4", "Lich v22.5.0", "Lich v23.0.0")
+BASS_FIRMWARE = ("Lich v22.5.0", "Lich v23.0.0")
+MOTION_FIRMWARE = ("Lich v22.5.rc4", *BASS_FIRMWARE)
 
 
 def port(names):
@@ -179,7 +180,7 @@ def persistent(midi_in, midi_out, channel, install, motion=False, slot=1, replac
     data = (MOTION if motion else PATCH).read_bytes()
     validate_patch(data, name)
     version = read(0x20)
-    if version not in (MOTION_FIRMWARE if motion else ("Lich v22.5.0",)):
+    if version not in (MOTION_FIRMWARE if motion else BASS_FIRMWARE):
         raise ValueError(f"Unsupported firmware for {name.decode()}: {version}")
     read(0x24)
     check_audio(midi_in, midi_out, channel)
