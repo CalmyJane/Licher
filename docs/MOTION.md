@@ -18,7 +18,7 @@ Am ersten Lich bleiben East Beast MAIN OUT auf IN L, das Notengate auf GATE IN 1
 
 **Erster Test mit beiden Lichs** – Wähle an Lich 2 die **2**. Stelle an Lich 1 die großen Regler C und D ganz nach links, A niedrig und Drop aus. Schließe zunächst beide kleinen Abschwächer. Halte einen Ton, wähle am East Beast einen tiefen Cutoff und öffne FILTER MOD etwas. Drehe zuerst den kleinen C-Regler auf und mische danach D dazu. Bei 5 V ist die maximale Modulation erreicht. Hohe Grundwerte von A oder C lassen dem Filter weniger Platz für Akzente.
 
-Wenn beide CV OUTs LFOs liefern, prüfe den geladenen OWL-Patch. Auch der [Ping-Pong-Delay des Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=6) hat zwei LFO-Ausgänge. Wähle den Speicherplatz von Motion und drücke PATCH einmal zum Laden. Innerhalb von Motion genügt Drehen.
+Wenn beide CV OUTs LFOs liefern, prüfe bei mehreren installierten OWL-Patches den geladenen Patch. Auch der [Ping-Pong-Delay des Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=6) hat zwei LFO-Ausgänge. Wähle in diesem Fall den Speicherplatz von Motion und drücke PATCH einmal zum Laden.
 
 Die beiden Hand-Ausgänge liefern nominell 0 bis etwa +10 V. Sie arbeiten unabhängig von Groove und LFO. Bei 0 V am Pitch-Eingang liegen ungefähr 3,6 V an CV OUT 1 an, auch ohne eingestecktes Theremin. Ein invertierter Volume-Kanal gibt bei 0 V Eingang den Maximalwert aus. Den Abschwächer am Ziel bei unbenutzten Kanälen schließen. Die Skalierung ist für Gesten gedacht. Sie verändert die 1-V/Oktave-Kennlinie.
 
@@ -26,9 +26,11 @@ Die beiden Hand-Ausgänge liefern nominell 0 bis etwa +10 V. Sie arbeiten unabh�
 
 Motion startet mit **2**, 16 Schritten und zwei live gespielten Händen. Stelle A auf ein Drittel, B ganz nach links, C und D in die Mitte. Mit der Clock an GATE IN 1 bekommst du vier Akzente pro 16 Schritte auf OUT L. Auf OUT R dauert eine LFO-Periode zwei Sekunden.
 
-**PATCH nur drehen.** Drücken kann einen anderen OWL-Patch laden. Beim Drehen laufen die Gesten weiter. Invertierung, Patternlänge und Schrittposition bleiben erhalten. Die beiden CV OUTs gehören in allen Presets dem Theremin. Für die anderen beiden Ausgänge gilt immer **A/B links, C/D rechts**.
+**PATCH drehen** wechselt direkt zwischen 0 und 9, auch von 9 auf 0 und zurück. Du brauchst die Wahl nicht zu bestätigen. Invertierung, Patternlänge und Schrittposition bleiben erhalten. Die beiden CV OUTs gehören in allen Presets dem Theremin. Für die anderen beiden Ausgänge gilt immer **A/B links, C/D rechts**.
 
-**Zwei Zahlenbereiche am selben Rad.** Die Ziffern 0–9 sind die zehn Presets innerhalb von Motion. Die [Werkssoftware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich/Src/Lich.cpp#L171-L205) merkt sich beim Drehen zusätzlich für etwa vier Sekunden eine Auswahl unter den gespeicherten OWL-Patches. Ein kurzer Druck kann diesen Patch laden. Falls du versehentlich gewechselt hast, drehe auf den Speicherplatz von Motion (bei der Installation unten die **1**) und drücke einmal kurz. Motion startet wieder mit Preset **2**. Dabei gehen die bisherigen Loops verloren. Langes Drücken kann die Startwahl speichern.
+**PATCH kurz drücken und loslassen** schaltet die gemeinsame Schrittlänge weiter. Die Reihenfolge ab dem Start ist **16 → 32 → 64 → 4 → 8 → 16**. Bei zweistelligen Längen zeigt das Display erst die Zehner, dann die Einer für je eine halbe Sekunde. Danach erscheint wieder das Preset. Drehen und Klicken lassen laufende Gesten und ihre eigenen Looplängen unberührt.
+
+**Bei mehreren OWL-Patches** merkt sich die [Werkssoftware](https://github.com/RebelTechnology/OpenWare/blob/v22.5.0/Lich/Src/Lich.cpp#L171-L205) beim Drehen zusätzlich etwa vier Sekunden lang einen Speicherplatz. Während dieser Vorschau kann ein Klick einen anderen Patch laden und die Gesten löschen. Warte dann vor dem Klicken fünf Sekunden. Wenn ausschließlich Motion auf Platz 1 installiert ist, entfällt diese Auswahl. Motion wertet nur Klicks unter einer Sekunde aus. Durch langes Drücken kann die Firmware Einstellungen speichern.
 
 | Preset | OUT L · A/B | OUT R · C/D |
 | --- | --- | --- |
@@ -69,9 +71,9 @@ Die linke Taste gehört zu **Pitch / CV OUT 1**, die rechte zu **Volume / CV OUT
 | Einmal tippen bei laufendem Loop oder während der Verlängerung | Diese Hand kehrt zum Live-Signal zurück. Erneutes Halten nimmt eine neue Geste auf. |
 | Zweimal kurz tippen, Pause bis 240 ms | Diese Hand invertieren, auch im Loop. Das Display blinkt zweimal mit **1** für invertiert oder **0** für normal. |
 | Links kurz tippen bei Live-Pitch | Die nächste Clock-Flanke nach Erkennung des Einzelklicks wird die Eins. |
-| Rechts kurz tippen bei Live-Volume | Patternlänge wechseln, zyklisch 4 → 8 → 16 → 32 → 64 → 4. Zweistellige Zahlen erscheinen nacheinander. |
+| Rechts kurz tippen bei Live-Volume | Bleibt frei. Die Patternlänge liegt auf PATCH. |
 
-Einzelklicks wirken nach dem Doppelklickfenster von 240 ms. Für die Eins also etwas vorher loslassen. Bei Live-Steuerung zeigt LED 1 die angeforderte oder erreichte Eins und LED 2 den Clock-Impuls. Beim Invertieren wird beispielsweise aus 2 V ungefähr 8 V. Die Invertierung lässt sich wieder ausschalten, ohne die Aufnahme zu verändern.
+Einzeltipps auf die beiden Handtasten wirken nach dem Doppelklickfenster von 240 ms. Für die Eins also etwas vorher loslassen. PATCH reagiert sofort beim Loslassen. Bei Live-Steuerung zeigt LED 1 die angeforderte oder erreichte Eins und LED 2 den Clock-Impuls. Beim Invertieren wird beispielsweise aus 2 V ungefähr 8 V. Die Invertierung lässt sich wieder ausschalten, ohne die Aufnahme zu verändern.
 
 **Looplänge.** Der Start bleibt dort, wo du gedrückt hast. Motion quantisiert die Dauer unabhängig von der Patternlänge auf 1, 2, 4, 8, 16, 32 oder 64 Clock-Schritte. Bis zu einem Drittelschritt nach einer Grenze schneidet es die Verspätung ab und setzt phasenrichtig im Loop ein. Sonst nimmt es nach dem Loslassen weiter bis zur nächsten Grenze auf. Nach 7,5 Schritten also noch einen halben Schritt weiterspielen. Bei 8,2 Schritten bekommst du acht Schritte, bei 8,5 werden es 16. Bei 64 Schritten beginnt die Wiedergabe automatisch.
 
@@ -104,6 +106,6 @@ Der RAM-Test unterbricht das bisherige Programm. Die Meldung „boot 01“ bezei
 
 Bei einem fremden Patch zuerst mit `--backup --slot 1` auslesen und die Slotnummer sowie den Namen prüfen. Nur zum bewussten Ersetzen dieses Patches beim Installieren `--replace` gefolgt vom ausgegebenen SHA-256-Wert anfügen. Der Loader prüft die vorherigen Bytes erneut, legt die Sicherung unter `build/backups/` ab und schreibt nur den gewählten Benutzerplatz. Er lässt Firmware, Startwahl und Kalibrierung unverändert. Gleiche Images überspringen den Schreibvorgang.
 
-Nach der Flash-Prüfung das Rack ausschalten, USB abziehen, 30 Sekunden warten und das Rack ohne USB einschalten. Auf Startpreset 2 achten. Presetwahl, beide Hände, Aufnahme, Groove und LFO testen. Danach ohne Neustart USB wieder anschließen und den Prüfbefehl wiederholen.
+Nach der Flash-Prüfung das Rack ausschalten, USB abziehen, 30 Sekunden warten und das Rack ohne USB einschalten. Auf Startpreset 2 achten. Der erste kurze Klick zeigt 3 und 2 für 32 Schritte. Drehen von 9 auf 0, beide Hände, Aufnahme, Groove und LFO testen. Danach ohne Neustart USB wieder anschließen und den Prüfbefehl wiederholen.
 
 [Moog Etherwave Plus](https://www.soundland.de/media/pdf/b2/9f/73/a_292089_Ewave-2520Plus-2520Manual.pdf) · [Befaco Lich](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf#page=4) · [DC-gekoppelte Anschlüsse](https://www.openwarelab.org/Faust/)

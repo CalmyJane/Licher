@@ -10,6 +10,7 @@ struct Controls {
   float pitchVolts, volumeVolts;
   bool clock, buttonA, buttonB;
   int turn;
+  bool patchDown = false;
 };
 
 struct Outputs {
@@ -148,6 +149,8 @@ public:
 class Motion {
   Generator left{0x71a51923u}, right{0x93ca2b4du};
   Transport clock;
+  licher::Switch patchButton;
+  float patchHeld = 0;
   bool armed = false, first = true, downbeat = false, invertState = false;
   unsigned next = 0;
   float lengthDisplay = 0, invertDisplay = 0;
@@ -188,9 +191,15 @@ public:
       lengthDisplay = 0;
     }
     if (pitch.tap) armed = true;
-    if (volume.tap) {
+    // Read the physical switch independently of the host's slot counter.
+    // Act once on release. Long holds belong to OpenWare's settings menu.
+    const bool patchChanged = patchButton.changed(in.patchDown, dt);
+    if (patchButton.down) {
+      patchHeld = patchChanged ? 0.f : patchHeld + dt;
+    } else if (patchChanged && patchHeld < 1.f) {
       length = length == 64 ? 4 : length * 2;
       next %= length;
+      invertDisplay = 0;
       lengthDisplay = 1.f;
     }
     if (clock.edge) {

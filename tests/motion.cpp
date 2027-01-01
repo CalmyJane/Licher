@@ -97,8 +97,10 @@ static void controls() {
   assert(r.tick(800).leftVolts < 0.001f);
   r.in.clock = false;
   r.tick(700);
+  r.tap(r.in.buttonB);
+  assert(r.panel.length == 16 && r.tick().digit == 2);
   for (unsigned n : {32, 64, 4, 8, 16}) {
-    auto show = r.tap(r.in.buttonB);
+    auto show = r.click(r.in.patchDown);
     assert(r.panel.length == n && show.digit == (n > 9 ? n/10 : n));
     assert(r.tick(800).digit == n % 10);
     assert(r.tick(800).digit == 2);
@@ -112,6 +114,39 @@ static void controls() {
   assert(r.tick().digit == 9);
   r.turn(1);
   assert(r.tick().digit == 0);
+}
+
+static void patchWheel() {
+  Rig r;
+  r.in.patchDown = true;
+  r.tick(3); // contact bounce
+  r.in.patchDown = false;
+  r.tick(20);
+  assert(r.panel.length == 16);
+  r.in.patchDown = true;
+  r.tick(6300); // a firmware settings hold must not cycle length
+  r.in.patchDown = false;
+  r.tick(50);
+  assert(r.panel.length == 16);
+  for (int dir : {1, -1}) {
+    for (unsigned i = 0; i < 10; ++i) {
+      const unsigned expected = (r.panel.preset + (dir == 1 ? 1 : 9)) % 10;
+      r.turn(dir);
+      assert(r.tick().digit == expected && r.panel.preset == expected);
+      const unsigned next = r.panel.length == 64 ? 4 : r.panel.length * 2;
+      r.in.patchDown = true;
+      r.tick(100);
+      assert(r.tick().digit == expected);
+      r.in.patchDown = false;
+      r.tick(3);
+      r.in.patchDown = true;
+      r.tick(15);
+      r.in.patchDown = false;
+      auto out = r.tick(20);
+      assert(out.digit == (next < 10 ? next : next / 10) && !out.blank);
+      assert(r.panel.preset == expected && r.panel.length == next);
+    }
+  }
 }
 
 static void hands() {
@@ -178,10 +213,12 @@ static void loops() {
     }
   }
   assert(r.panel.pitch.length == 4 && r.panel.volume.length == 8);
-  r.twice(r.in.buttonA);
+  r.click(r.in.patchDown);
+  assert(r.panel.length == 32 && r.panel.pitch.length == 4 && r.panel.volume.length == 8);
+  assert(r.twice(r.in.buttonA).digit == 1);
   assert(r.panel.pitch.inverted && r.panel.pitch.length == 4);
   r.tap(r.in.buttonB);
-  assert(r.panel.volume.length == 0 && r.panel.pitch.length == 4 && r.panel.length == 16);
+  assert(r.panel.volume.length == 0 && r.panel.pitch.length == 4 && r.panel.length == 32);
   r.tap(r.in.buttonA);
   assert(!r.panel.pitch.length && r.tick(200).pitch > 0.999f);
 
@@ -326,6 +363,7 @@ static void oscillators() {
 int main() {
   scores();
   controls();
+  patchWheel();
   hands();
   loops();
   routing();

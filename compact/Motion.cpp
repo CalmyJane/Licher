@@ -83,7 +83,7 @@ int main() {
       r += sample(pv->audio_input[2*i+1]);
     }
     const auto out = panel.update({knob(0), knob(1), knob(2), knob(3), volts(l), volts(r),
-                                  pin(1, 9), pin(2, 12), pin(0, 15), encoder.read(gpio)},
+                                  pin(1, 9), pin(2, 12), pin(0, 15), encoder.read(gpio), pin(2, 10)},
                                   frames / 48000.f);
     pv->setPatchParameter(PARAMETER_F, int16_t(out.pitch * 4095.f + 0.5f));
     pv->setPatchParameter(PARAMETER_G, int16_t(out.volume * 4095.f + 0.5f));
